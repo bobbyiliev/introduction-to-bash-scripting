@@ -1,187 +1,302 @@
 # Bash Conditionals
 
-In the last section, we covered some of the most popular conditional expressions. We can now use them with standard conditional statements like `if`, `if-else` and `switch case` statements.
+Conditionals let your script make decisions: run some commands when a test is true and other commands when it is false. In this chapter, you will use the tests from the previous chapter with `if`, `elif`, `else` and `case`.
 
-## If statement
+## The if statement
 
-The format of an `if` statement in Bash is as follows:
+An `if` statement runs commands only when a condition is true:
 
 ```bash
-if [[ some_test ]]
-then
-    <commands>
+if [[ condition ]]; then
+    commands
 fi
 ```
 
-Here is a quick example which would ask you to enter your name in case that you've left it empty:
+The `fi` (`if` written backwards) closes the statement. You can also put `then` on its own line instead of after `;`. Both styles work, and this book uses `; then`.
+
+Save this as `name.sh`:
 
 ```bash
 #!/bin/bash
 
-# Bash if statement example
+read -r -p "What is your name? " name
 
-read -p "What is your name? " name
-
-if [[ -z ${name} ]]
-then
-    echo "Please enter your name!"
+if [[ -z $name ]]; then
+    echo "You did not enter a name."
 fi
 ```
 
-## If Else statement
+Run it and press Enter without typing a name:
 
-With an `if-else` statement, you can specify an action in case that the condition in the `if` statement does not match. We can combine this with the conditional expressions from the previous section as follows:
+```text
+What is your name? 
+You did not enter a name.
+```
+
+## if and else
+
+The `else` part runs when the condition is false. Save this as `hello.sh`:
 
 ```bash
 #!/bin/bash
 
-# Bash if statement example
+read -r -p "What is your name? " name
 
-read -p "What is your name? " name
-
-if [[ -z ${name} ]]
-then
-    echo "Please enter your name!"
+if [[ -z $name ]]; then
+    echo "You did not enter a name."
 else
-    echo "Hi there ${name}"
+    echo "Hello, $name"
 fi
 ```
 
-You can use the above if statement with all of the conditional expressions from the previous chapters:
+```text
+What is your name? Alex
+Hello, Alex
+```
+
+Here is another common check. Some scripts should never run as the `root` user. The `EUID` variable holds the ID of the current user, and `root` has the ID `0`:
 
 ```bash
 #!/bin/bash
 
-admin="devdojo"
-
-read -p "Enter your username? " username
-
-# Check if the username provided is the admin
-
-if [[ "${username}" == "${admin}" ]] ; then
-    echo "You are the admin user!"
-else
-    echo "You are NOT the admin user!"
+if (( EUID == 0 )); then
+    echo "Please do not run this script as root." >&2
+    exit 1
 fi
+
+echo "Running as $(whoami)"
 ```
 
-Here is another example of an `if` statement which would check your current `User ID` and would not allow you to run the script as the `root` user:
+Running it as a normal user and then with `sudo` gives:
+
+```text
+Running as alex
+Please do not run this script as root.
+```
+
+The error message goes to standard error with `>&2`, and `exit 1` stops the script with an exit status that tells the caller something went wrong. Put a check like this at the top of a script, before it does any work.
+
+## elif
+
+Use `elif` (short for "else if") when there are more than two cases. Bash checks the conditions from top to bottom and runs the first one that is true. Save this as `number.sh`:
 
 ```bash
 #!/bin/bash
 
-if (( $EUID == 0 )); then
-    echo "Please do not run as root"
-    exit
-fi
-```
+read -r -p "Enter a number: " num
 
-If you put this on top of your script it would exit in case that the EUID is 0 and would not execute the rest of the script. This was discussed on [the DigitalOcean community forum](https://www.digitalocean.com/community/questions/how-to-check-if-running-as-root-in-a-bash-script).
-
-You can also test multiple conditions with an `if` statement. In this example we want to make sure that the user is neither the admin user nor the root user to ensure the script is incapable of causing too much damage. We'll use the `or` operator in this example, noted by `||`. This means that either of the conditions needs to be true. If we used the `and` operator of `&&` then both conditions would need to be true.
-
-```bash
-#!/bin/bash
-
-admin="devdojo"
-
-read -p "Enter your username? " username
-
-# Check if the username provided is the admin
-
-if [[ "${username}" != "${admin}" ]] && [[ $EUID != 0 ]] ; then
-    echo "You are not the admin or root user, but please be safe!"
-else
-    echo "You are the admin user! This could be very destructive!"
-fi
-```
-
-If you have multiple conditions and scenarios, then can use `elif` statement with `if` and `else` statements.
-
-```bash
-#!/bin/bash
-
-read -p "Enter a number: " num
-
-if [[ $num -gt 0 ]] ; then
+if (( num > 0 )); then
     echo "The number is positive"
-elif [[ $num -lt 0 ]] ; then
+elif (( num < 0 )); then
     echo "The number is negative"
 else
-    echo "The number is 0"
+    echo "The number is zero"
 fi
 ```
 
-## Switch case statements
-
-As in other programming languages, you can use a `case` statement to simplify complex conditionals when there are multiple different choices. So rather than using a few `if`, and `if-else` statements, you could use a single `case` statement.
-
-The Bash `case` statement syntax looks like this:
-
-```bash
-case $some_variable in
-
-  pattern_1)
-    commands
-    ;;
-
-  pattern_2| pattern_3)
-    commands
-    ;;
-
-  *)
-    default commands
-    ;;
-esac
+```text
+Enter a number: -7
+The number is negative
 ```
 
-A quick rundown of the structure:
+## Nested if statements
 
-* All `case` statements start with the `case` keyword.
-* On the same line as the `case` keyword, you need to specify a variable or an expression followed by the `in` keyword.
-* After that, you have your `case` patterns, where you need to use `)`  to identify the end of the pattern.
-* You can specify multiple patterns divided by a pipe: `|`.
-* After the pattern, you specify the commands that you would like to be executed in case that the pattern matches the variable or the expression that you've specified.
-* All clauses have to be terminated by adding `;;` at the end.
-* You can have a default statement by adding a `*` as the pattern.
-* To close the `case` statement, use the `esac` (case typed backwards) keyword.
-
-Here is an example of a Bash `case` statement:
+You can put an `if` statement inside another one:
 
 ```bash
 #!/bin/bash
 
-read -p "Enter the name of your car brand: " car
+file="/etc/shadow"
+
+if [[ -e $file ]]; then
+    if [[ -r $file ]]; then
+        echo "You can read $file"
+    else
+        echo "$file exists but is not readable"
+    fi
+else
+    echo "$file does not exist"
+fi
+```
+
+```text
+/etc/shadow exists but is not readable
+```
+
+Keep nesting to one or two levels. Deeper nesting is hard to read, and you can often replace it with `elif` or with one test that uses `&&`, such as `[[ -e $file && -r $file ]]`.
+
+## The case statement
+
+When you compare one value against many options, a `case` statement is shorter and clearer than a long chain of `elif` statements. Save this as `car.sh`:
+
+```bash
+#!/bin/bash
+
+read -r -p "Enter the name of your car brand: " car
 
 case $car in
-
-  Tesla)
-    echo -n "${car}'s car factory is in the USA."
-    ;;
-
-  BMW | Mercedes | Audi | Porsche)
-    echo -n "${car}'s car factory is in Germany."
-    ;;
-
-  Toyota | Mazda | Mitsubishi | Subaru)
-    echo -n "${car}'s car factory is in Japan."
-    ;;
-
-  *)
-    echo -n "${car} is an unknown car brand"
-    ;;
-
+    Tesla)
+        echo "$car's car factory is in the USA."
+        ;;
+    BMW | Mercedes | Audi | Porsche)
+        echo "$car's car factory is in Germany."
+        ;;
+    Toyota | Mazda | Mitsubishi | Subaru)
+        echo "$car's car factory is in Japan."
+        ;;
+    *)
+        echo "$car is an unknown car brand."
+        ;;
 esac
 ```
 
-With this script, we are asking the user to input a name of a car brand like Telsa, BMW, Mercedes and etc.
+```text
+Enter the name of your car brand: Audi
+Audi's car factory is in Germany.
+```
 
-Then with a `case` statement, we check the brand name and if it matches any of our patterns, and if so, we print out the factory's location.
+```text
+Enter the name of your car brand: Lada
+Lada is an unknown car brand.
+```
 
-If the brand name does not match any of our `case` statements, we print out a default message: `an unknown car brand`.
+How it works:
 
-## Conclusion
+- `case $car in` starts the statement with the value you want to check.
+- Each option is a pattern followed by `)`. Use `|` to give several patterns for the same commands.
+- `;;` ends the commands for an option. Bash runs only the first option that matches.
+- `*)` matches anything, so it works as the default option. Put it last.
+- `esac` (`case` written backwards) closes the statement.
 
-I would advise you to try and modify the script and play with it a bit so that you could practice what you've just learned in the last two chapters!
+The patterns are the same wildcards you use for file names: `*` matches any text, `?` matches one character, and `[Yy]` matches one of the listed characters. Save this as `continue.sh`:
 
-For more examples of Bash `case` statements, make sure to check chapter 16, where we would create an interactive menu in Bash using a `cases` statement to process the user input.
+```bash
+#!/bin/bash
+
+read -r -p "Do you want to continue? [y/n] " answer
+
+case $answer in
+    [Yy] | [Yy][Ee][Ss])
+        echo "Continuing..."
+        ;;
+    [Nn] | [Nn][Oo])
+        echo "Stopped."
+        exit 1
+        ;;
+    *)
+        echo "Please answer yes or no."
+        exit 2
+        ;;
+esac
+```
+
+```text
+Do you want to continue? [y/n] YES
+Continuing...
+```
+
+```text
+Do you want to continue? [y/n] maybe
+Please answer yes or no.
+```
+
+You will use `case` again in the Creating an Interactive Menu chapter.
+
+## Short-circuit with && and ||
+
+For short checks, you can use `&&` and `||` instead of `if`. `&&` runs the next command only if the previous one succeeded, and `||` runs it only if the previous one failed:
+
+```bash
+[[ -d /etc ]] && echo "/etc exists" || echo "/etc is missing"
+```
+
+```text
+/etc exists
+```
+
+This looks like `if`/`else`, but there is a catch: the command after `||` also runs when the command after `&&` fails. Here the test is true, but `cp` fails, so the script prints the wrong message:
+
+```bash
+[[ -d /etc ]] && cp /etc/hostname /root/ || echo "/etc is missing"
+```
+
+```text
+cp: cannot stat '/root/hostname': Permission denied
+/etc is missing
+```
+
+Use `a && b || c` only when `b` cannot fail, such as a simple `echo`. In all other cases, write a full `if` statement.
+
+## Checking if a command succeeded
+
+`if` does not need `[[ ]]`. It runs any command and checks its exit status: `0` means success (true), anything else means failure (false). `[[ ]]` is one command you can use there, but you can use any other command too.
+
+`grep -q` searches without printing anything, so you can use it directly as a condition. Save this as `user-check.sh`:
+
+```bash
+#!/bin/bash
+
+user=$1
+
+if grep -q "^${user}:" /etc/passwd; then
+    echo "User $user exists"
+else
+    echo "User $user does not exist"
+fi
+```
+
+```bash
+bash user-check.sh alex
+bash user-check.sh sam
+```
+
+```text
+User alex exists
+User sam does not exist
+```
+
+Use `!` to run commands when a command fails. This script stops if `rsync` is not installed:
+
+```bash
+#!/bin/bash
+
+if ! command -v rsync > /dev/null; then
+    echo "rsync is not installed. Install it with: sudo apt install rsync" >&2
+    exit 1
+fi
+
+echo "rsync is installed"
+```
+
+```text
+rsync is not installed. Install it with: sudo apt install rsync
+```
+
+The same pattern works for any command that can fail:
+
+```bash
+#!/bin/bash
+
+backup_dir="/var/backups/myapp"
+
+if ! mkdir -p "$backup_dir"; then
+    echo "Could not create $backup_dir" >&2
+    exit 1
+fi
+```
+
+```text
+mkdir: Permission denied
+Could not create /var/backups/myapp
+```
+
+You may see scripts that run a command and then test `$?` on the next line, for example `if [[ $? -eq 0 ]]`. Testing the command directly with `if command; then` is shorter, and it cannot break when someone adds another command between the two lines.
+
+## Summary
+
+- `if`, `elif` and `else` run commands based on a condition, and `fi` closes the statement.
+- `case` compares one value against several patterns. Use `|` for more than one pattern, `;;` to end each option and `*)` for the default.
+- `a && b || c` is not a safe replacement for `if`/`else` when `b` can fail.
+- `if command; then` and `if ! command; then` check whether a command succeeded, without `$?`.
+
+In the next chapter, you will learn how to repeat commands with loops.
