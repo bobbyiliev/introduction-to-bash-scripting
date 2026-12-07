@@ -189,6 +189,8 @@ input="4x2"
 4x2 is not a number
 ```
 
+The "Pattern Matching and Regular Expressions" chapter in part 2 explains the regular expression syntax in more detail.
+
 ## Numeric comparisons
 
 Bash has two ways to compare numbers: the operators below inside `[[ ]]` (or `[ ]`), or the normal math symbols inside `(( ))`.

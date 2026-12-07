@@ -53,7 +53,7 @@ bash: hello.sh: command not found
 
 **Cause:** Bash only looks for commands in the directories listed in `$PATH`, and the current directory is not one of them. The same error appears when you mistype a command (`ech` instead of `echo`) or when the program is not installed.
 
-**Fix:** run the script with its path, such as `./hello.sh`, or move it to a directory in your `PATH`, for example `~/bin` after you add `export PATH="$HOME/bin:$PATH"` to `~/.bashrc`. For a typo, check the spelling. To see where Bash finds a command, use `type -a name`.
+**Fix:** run the script with its path, such as `./hello.sh`, or move it to a directory in your `PATH`, such as `~/.local/bin`, as shown in the Creating Custom Bash Commands chapter. For a typo, check the spelling. To see where Bash finds a command, use `type -a name`.
 
 A related mistake is putting spaces around `=` in an assignment. Bash then treats the variable name as a command:
 
@@ -206,3 +206,5 @@ Most of these errors are caught before you run the script:
 * `set -x` prints each command before it runs, so you can see where a script goes wrong. The Debugging and Testing chapter covers this in more detail.
 
 When you see an error that is not in this list, read the message slowly: it names the file, the line number and usually the command that failed.
+
+This is the end of part 1: in part 2, Advanced Bash, you build on these basics with parameter expansion, text processing, JSON and HTTP APIs, jobs and signals, automation, and tests for your scripts.

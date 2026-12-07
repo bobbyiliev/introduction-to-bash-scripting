@@ -195,8 +195,75 @@ Run `shellcheck status.sh` after every change. For this script, it prints nothin
 - Add a check for failed services with `systemctl --failed`.
 - Show the number of logged-in users with `who | wc -l`.
 - Copy the script to `~/.local/bin/status`, as shown in the previous chapter, so you can run `status` from anywhere.
-- Run it every hour from `cron` and save the output to a log file.
+- Run it every hour from `cron` and save the output to a log file. The Automating Tasks chapter in part 2 shows how.
 
-In the next chapter, you will build an interactive menu that lets the user pick which of these checks to run.
+## Adding a menu with `select`
+
+Sometimes you want to run only one check. Bash has a built-in `select` command that prints a numbered list, reads the user's answer and runs the loop body with it. The `PS3` variable sets the prompt.
+
+Add this `menu` function to `status.sh`, after `main`:
+
+```bash
+menu() {
+    local PS3="Choose a check: "
+    local check
+    select check in System Load Memory Disk Processes All Quit; do
+        case "$check" in
+            System) show_system ;;
+            Load) show_load ;;
+            Memory) show_memory ;;
+            Disk) show_disk ;;
+            Processes) show_top_processes ;;
+            All) main ;;
+            Quit) break ;;
+            *) echo "Invalid option: $REPLY" ;;
+        esac
+    done
+}
+```
+
+Then replace the last line, `main "$@"`, so that the `--menu` option starts the menu and everything else prints the full report as before:
+
+```bash
+if [[ "${1:-}" == "--menu" ]]; then
+    menu
+else
+    main
+fi
+```
+
+Here is a session where the user picks `3`, types a wrong number, presses `Enter` on an empty line, and then quits with `7`:
+
+```bash
+./status.sh --menu
+```
+
+```text
+1) System     3) Memory     5) Processes  7) Quit
+2) Load       4) Disk       6) All
+Choose a check: 3
+
+== Memory ==
+               total        used        free      shared  buff/cache   available
+Mem:            22Gi       7.6Gi        12Gi       1.4Gi       4.2Gi        14Gi
+Swap:           23Gi          0B        23Gi
+Choose a check: 9
+Invalid option: 9
+Choose a check:
+1) System     3) Memory     5) Processes  7) Quit
+2) Load       4) Disk       6) All
+Choose a check: 7
+```
+
+How it works:
+
+- `select` stores the chosen word in `check` and the number the user typed in `REPLY`. A number that is not in the list leaves `check` empty, so the `*)` branch prints the error.
+- The list is shown once. An empty answer shows it again.
+- `break` leaves the loop.
+- `local PS3` changes the prompt only inside the function.
+
+`select` is enough for quick menus. If you want full control over how the menu looks, write a `while` loop with `read -r` and `case` instead.
+
+In the next chapter, you will see the error messages that every Bash user meets sooner or later, and how to fix them.
 
 >{notice} This was initially posted on [DevDojo.com](https://devdojo.com/bobbyiliev/introduction-to-bash-scripting)
