@@ -1,95 +1,211 @@
-# Sending emails with Bash and SSMTP
+# Sending Emails from Bash
 
-SSMTP is a tool that delivers emails from a computer or a server to a configured mail host. 
+A script that runs on its own, for example from cron, needs a way to tell you when something goes wrong. Email is the most common way. In this chapter you will set up `msmtp`, a small SMTP client that hands your messages to a mail provider, and write a script that emails you when a disk is almost full.
 
-SSMTP is not an email server itself and does not receive emails or manage a queue. 
+Older guides use SSMTP for this. SSMTP is no longer maintained, so use `msmtp` instead. It works the same way: it is not a mail server, it does not receive mail, and it does not keep a queue. It connects to an SMTP server, such as your mail provider's, logs in and sends the message.
 
-One of its primary uses is for forwarding automated email (like system alerts) off your machine and to an external email address.
+## What you need
 
-## Prerequisites
+You need an SMTP server and an account on it: the host name, the port (usually 587) and a user name and password. Your mail provider's help pages list these.
 
-You would need the following things in order to be able to complete this tutorial successfully:
+Many providers, including Gmail, do not accept your normal password for SMTP. Turn on two-step verification for your account and create an "app password" for the server instead. If the server is ever compromised, you can revoke that one password without changing your main one.
 
-* Access to an Ubuntu 18.04 server as a non-root user with sudo privileges and an active firewall installed on your server. To set these up, please refer to our [Initial Server Setup Guide for Ubuntu 18.04](https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu-18-04)
-
-* An SMTP server along with SMTP username and password, this would also work with Gmail's SMTP server, or you could set up your own SMTP server by following the steps from this tutorial on [How to Install and Configure Postfix as a Send-Only SMTP Server on Ubuntu 16.04](https://www.digitalocean.com/community/tutorials/how-to-install-and-configure-postfix-as-a-send-only-smtp-server-on-ubuntu-16-04)
-
-## Installing SSMTP
-
-In order to install SSMTP, you’ll need to first update your apt cache with:
+## Install msmtp
 
 ```bash
-sudo apt update
+# Debian and Ubuntu
+sudo apt install msmtp
+
+# Fedora (and RHEL with EPEL)
+sudo dnf install msmtp
+
+# macOS with Homebrew
+brew install msmtp
 ```
 
-Then run the following command to install SSMTP:
+On Debian and Ubuntu, the `msmtp-mta` package also installs `msmtp` as `/usr/sbin/sendmail`, so programs that expect `sendmail`, such as cron or the `mail` command, can use it as well.
+
+## Configure msmtp
+
+Store the password in its own file that only you can read. That way it never appears in a script, and you can share the configuration file without the password:
 
 ```bash
-sudo apt install ssmtp
+mkdir -p ~/.config/msmtp
+nano ~/.config/msmtp/password
+chmod 600 ~/.config/msmtp/password
 ```
 
-Another thing that you would need to install is `mailutils`, to do that run the following command:
+Then create `~/.msmtprc` with your provider's details:
+
+```conf
+# Settings for all accounts
+defaults
+auth           on
+tls            on
+tls_starttls   on
+logfile        ~/.msmtp.log
+
+# Your mail provider
+account        example
+host           smtp.example.com
+port           587
+from           alex@example.com
+user           alex@example.com
+passwordeval   "cat ~/.config/msmtp/password"
+
+# Use this account when none is given
+account default : example
+```
+
+`passwordeval` runs a command and uses its output as the password. Instead of `cat`, you can use a password manager or `gpg` to decrypt an encrypted file. To take the password from an environment variable instead, use `passwordeval "printenv SMTP_PASSWORD"`. Keep in mind that cron jobs do not see the variables from your login shell.
+
+The configuration file holds your login details, so make it readable only by you as well:
 
 ```bash
-sudo apt install mailutils
+chmod 600 ~/.msmtprc
 ```
 
-## Configuring SSMTP
+## Send a test email
 
-Now that you have `ssmtp` installed, in order to configure it to use your SMTP server when sending emails, you need to edit the SSMTP configuration file.
-
-Using your favourite text editor to open the `/etc/ssmtp/ssmtp.conf` file:
+`msmtp` reads the message from standard input and takes the recipient as an argument. The message starts with the headers, then an empty line, then the body:
 
 ```bash
-sudo nano /etc/ssmtp/ssmtp.conf
+msmtp alex@example.com <<EOF
+From: alex@example.com
+To: alex@example.com
+Subject: Test from msmtp
+
+This is a test message from $(hostname).
+EOF
 ```
 
-You need to include your SMTP configuration:
-
-```
-root=postmaster
-mailhub=<^>your_smtp_host.com<^>:587
-hostname=<^>your_hostname<^>
-AuthUser=<^>your_gmail_username@your_smtp_host.com<^>
-AuthPass=<^>your_gmail_password<^>
-FromLineOverride=YES
-UseSTARTTLS=YES
-```
-
-Save the file and exit.
-
-## Sending emails with SSMTP
-
-Once your configuration is done, in order to send an email just run the following command:
+When the message is sent, `msmtp` prints nothing and exits with code 0. The log file shows what happened:
 
 ```bash
-echo "<^>Here add your email body<^>" | mail -s "<^>Here specify your email subject<^>" <^>your_recepient_email@yourdomain.com<^>
+tail -n 1 ~/.msmtp.log
 ```
 
-You can run this directly in your terminal or include it in your bash scripts.
+```text
+Dec 07 12:23:58 host=smtp.example.com tls=on auth=on user=alex@example.com from=alex@example.com recipients=alex@example.com mailsize=156 smtpstatus=250 smtpmsg='250 2.0.0 Ok: queued as 6lrSq9gwZleZdwRYTIwDtB' exitcode=EX_OK
+```
 
-## Sending A File with SSMTP (optional)
+If something is wrong, `msmtp` prints the reason and exits with a non-zero code. With a wrong password, for example:
 
-If you need to send files as attachments, you can use `mpack`.
+```text
+msmtp: authentication failed (method PLAIN)
+msmtp: server message: 535 5.7.8 Authentication credentials invalid
+msmtp: could not send mail (account default from /home/alex/.msmtprc)
+```
 
-To install `mpack` run the following command:
+To test the connection without sending anything, run `msmtp --serverinfo`.
+
+## A disk usage alert script
+
+Now put it to use. This script checks how full a filesystem is and sends an email when the usage is at or above a threshold. Save it as `disk-alert.sh`:
 
 ```bash
-sudo apt install mpack
+#!/bin/bash
+# Email an alert when a filesystem is at or above a usage threshold.
+# Usage: ./disk-alert.sh [MOUNT_POINT] [THRESHOLD_PERCENT]
+
+mount_point="${1:-/}"
+threshold="${2:-90}"
+sender="alex@example.com"
+recipient="alex@example.com"
+
+# "df --output=pcent" prints a header and a value like " 35%". Keep only the digits.
+usage=$(df --output=pcent "$mount_point" | tail -n 1 | tr -dc '0-9')
+
+if [[ -z "$usage" ]]; then
+    echo "Error: could not read the disk usage of ${mount_point}" >&2
+    exit 1
+fi
+
+if (( usage < threshold )); then
+    echo "${mount_point} is ${usage}% full (threshold ${threshold}%). No alert sent."
+    exit 0
+fi
+
+host=$(hostname)
+subject="Disk alert on ${host}: ${mount_point} is ${usage}% full"
+body="The filesystem ${mount_point} on ${host} is ${usage}% full (threshold ${threshold}%).
+
+$(df -h "$mount_point")"
+
+if printf 'From: %s\nTo: %s\nSubject: %s\n\n%s\n' "$sender" "$recipient" "$subject" "$body" | msmtp "$recipient"; then
+    echo "Alert sent to ${recipient}: ${mount_point} is ${usage}% full."
+else
+    echo "Error: could not send the alert email" >&2
+    exit 1
+fi
 ```
 
-Next, in order to send an email with a file attached, run the following command.
+`printf` builds the message: the headers, an empty line (`\n\n`) and the body. The `if` checks the exit code of `msmtp`, so the script reports a failed send instead of hiding it.
+
+Run it with the default threshold of 90%, and then with a low threshold to test the email:
 
 ```bash
-mpack -s "<^>Your Subject here<^>" your_file.zip <^>your_recepient_email@yourdomain.com<^>
+chmod +x disk-alert.sh
+./disk-alert.sh
+./disk-alert.sh / 30
 ```
 
-The above command would send an email to `<^>your_recepient_email@yourdomain.com<^>` with the `<^>your_file.zip<^>` attached.
+```text
+/ is 35% full (threshold 90%). No alert sent.
+Alert sent to alex@example.com: / is 35% full.
+```
 
-## Conclusion
+The email that arrives looks like this:
 
-SSMTP is a great and reliable way to implement SMTP email functionality directly in bash scripts.
+```text
+Subject: Disk alert on laptop: / is 35% full
 
-For more information about SSMTP I would recommend checking the official documentation [here](https://wiki.archlinux.org/index.php/SSMTP).
+The filesystem / on laptop is 35% full (threshold 30%).
 
->{notice} This content was initially posted on the [DigitalOcean community forum](https://www.digitalocean.com/community/questions/how-to-send-emails-from-a-bash-script-using-ssmtp).
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         152G   53G   99G  35% /
+```
+
+To run the check every 30 minutes, add a line like this with `crontab -e`:
+
+```text
+*/30 * * * * /home/alex/bin/disk-alert.sh / 90
+```
+
+## Sending email with curl
+
+If you cannot install packages, `curl` can send email too. Write the whole message, with its headers, to a file. Save this as `message.txt`:
+
+```text
+From: alex@example.com
+To: alex@example.com
+Subject: Test from curl
+
+This message was sent with curl.
+```
+
+Then send it. `smtps://` with port 465 uses a TLS connection from the start. For port 587, use `smtp://` and add `--ssl-reqd` so `curl` refuses to send without encryption:
+
+```bash
+curl --silent --show-error --url "smtps://smtp.example.com:465" \
+    --user "alex@example.com:${SMTP_PASSWORD}" \
+    --mail-from "alex@example.com" \
+    --mail-rcpt "alex@example.com" \
+    --upload-file message.txt
+```
+
+`curl` prints nothing when the message is sent. With a wrong password, it prints `curl: (67) Login denied` and exits with code 67.
+
+Other users on the same server can see command arguments with `ps`, including the password in `--user`. On a shared server, put the login in a `~/.netrc` file with `chmod 600` and replace `--user ...` with `--netrc`:
+
+```conf
+machine smtp.example.com login alex@example.com password your-app-password
+```
+
+## Summary
+
+* Use `msmtp` with an app password, and keep the password in a file or command that `passwordeval` reads, never in a script.
+* Protect `~/.msmtprc` and the password file with `chmod 600`.
+* Always check the exit code of `msmtp` or `curl`, so a failed email does not go unnoticed.
+
+The [msmtp documentation](https://marlam.de/msmtp/msmtp.html) lists all configuration options. In the next chapter, you will write a script that generates random passwords.

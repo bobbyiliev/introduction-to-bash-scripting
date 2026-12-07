@@ -1,129 +1,260 @@
-# Executing BASH scripts on Multiple Remote Servers
+# Running Scripts on Multiple Servers
 
-Any command that you can run from the command line can be used in a bash script. Scripts are used to run a series of commands. Bash is available by default on Linux and macOS operating systems.
+If you look after more than one server, you often need to run the same check or command on all of them. With SSH and a short Bash loop, you can run a script that lives on your own computer on every server, without copying it to each one and without logging in to each server by hand.
 
-Let's have a hypothetical scenario where you need to execute a BASH script on multiple remote servers, but you don't want to manually copy the script to each server, then again login to each server individually and only then execute the script.
+The examples use three servers, `web1.example.com`, `web2.example.com` and `web3.example.com`, and a user called `alex` that exists on all of them.
 
-Of course you could use a tool like Ansible but let's learn how to do that with Bash!
+## Set up SSH keys
 
-## Prerequisites
+A script cannot type a password for you, so first set up SSH key login. Create a key pair on your own computer. Press Enter to accept the default file, and set a passphrase if you want one:
 
-For this example I will use 3 remote Ubuntu servers deployed on DigitalOcean. If you don't have a Digital Ocean account yet, you can sign up for DigitalOcean and get $100 free credit via this referral link here:
+```bash
+ssh-keygen -t ed25519 -C "alex@example.com"
+```
 
-[https://m.do.co/c/2a9bba940f39](https://m.do.co/c/2a9bba940f39)
+```text
+Generating public/private ed25519 key pair.
+...
+Your identification has been saved in /home/alex/.ssh/id_ed25519
+Your public key has been saved in /home/alex/.ssh/id_ed25519.pub
+...
+```
 
-Once you have your Digital Ocean account ready go ahead and deploy 3 droplets. 
+Then copy the public key to each server with `ssh-copy-id`. It asks for the server password one last time. The first time you connect to a server, `ssh` also asks you to confirm the server's host key: type `yes`.
 
-I've gone ahead and created 3 Ubuntu servers:
+```bash
+ssh-copy-id alex@web1.example.com
+```
 
-![DigitalOcean Ubuntu servers](https://imgur.com/09xmq41.png)
+```text
+/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "/home/alex/.ssh/id_ed25519.pub"
+...
+Number of key(s) added: 1
 
-I'll put a those servers IP's in a `servers.txt` file which I would use to loop though with our Bash script.
+Now try logging into the machine, with: "ssh 'alex@web1.example.com'"
+and check to make sure that only the key(s) you wanted were added.
+```
 
-If you are new to DigitalOcean you can follow the steps on how to create a Droplet here:
+Repeat this for `web2.example.com` and `web3.example.com`. From now on, `ssh alex@web1.example.com` logs you in without a password. If you set a passphrase, run `ssh-add` once per session so you do not have to type it for every server.
 
-* [How to Create a Droplet from the DigitalOcean Control Panel](https://www.digitalocean.com/docs/droplets/how-to/create/)
+## Run a command on a remote server
 
-You can also follow the steps from this video here on how to do your initial server setup:
+Put a command after the host name and `ssh` runs it on the server, prints the output on your screen, and logs out:
 
-* [How to do your Initial Server Setup with Ubuntu](https://youtu.be/7NL2_4HIgKU)
+```bash
+ssh alex@web1.example.com uptime
+```
 
-Or even better, you can follow this article here on how to automate your initial server setup with Bash:
+```text
+ 12:13:12 up 15 days, 8 min,  0 users,  load average: 0.22, 0.16, 0.16
+```
 
-[Automating Initial Server Setup with Ubuntu 18.04 with Bash](https://www.digitalocean.com/community/tutorials/automating-initial-server-setup-with-ubuntu-18-04)
+Be careful with quotes. In double quotes, your local shell expands variables and `$(...)` before `ssh` sends the command. In single quotes, the remote shell does it:
 
-With the 3 new servers in place, we can go ahead and focus on running our Bash script on all of them with a single command!
+```bash
+ssh alex@web1.example.com "echo Running on $(hostname)"
+ssh alex@web1.example.com 'echo Running on $(hostname)'
+```
 
-## The BASH Script
+```text
+Running on laptop
+Running on web1
+```
 
-I will reuse the demo script from the previous chapter with some slight changes. It simply executes a few checks like the current memory usage, the current CPU usage, the number of TCP connections and the version of the kernel.
+The first line ran `hostname` on your own computer (called `laptop` here). The second ran it on the server.
+
+## Run a local script on a remote server
+
+For more than one command, write a script. Save this as `remote_check.sh`:
 
 ```bash
 #!/bin/bash
+# Print a short health report for the server this runs on.
 
-##
-# BASH script that checks the following:
-#   - Memory usage
-#   - CPU load
-#   - Number of TCP connections
-#   - Kernel version
-##
-
-##
-# Memory check
-##
-server_name=$(hostname)
-
-function memory_check() {
-    echo "#######"
-	echo "The current memory usage on ${server_name} is: "
-	free -h
-	echo "#######"
-}
-
-
-function cpu_check() {
-    echo "#######"
-	echo "The current CPU load on ${server_name} is: "
-    echo ""
-	uptime
-    echo "#######"
-}
-
-function tcp_check() {
-    echo "#######"
-	echo "Total TCP connections on ${server_name}: "
-    echo ""
-	wc -l < /proc/net/tcp
-    echo "#######"
-}
-
-function kernel_check() {
-    echo "#######"
-	echo "The exact Kernel version on ${server_name} is: "
-	echo ""
-	uname -r
-    echo "#######"
-}
-
-function all_checks() {
-	memory_check
-	cpu_check
-	tcp_check
-	kernel_check
-}
-
-all_checks
+echo "Host:   $(hostname)"
+echo "OS:     $(. /etc/os-release && echo "$PRETTY_NAME")"
+echo "Uptime: $(uptime -p)"
+echo "Load:   $(cut -d ' ' -f 1-3 /proc/loadavg)"
+echo "Memory: $(free -h | awk '/^Mem:/ {print $3 " used of " $2}')"
+echo "Disk:   $(df -h / | awk 'NR == 2 {print $5 " of / used"}')"
 ```
 
-Copy the code bellow and add this in a file called `remote_check.sh`. You can also get the script from [here](https://devdojo.com/bobbyiliev/executing-bash-script-on-multiple-remote-server).
-
-## Running the Script on all Servers
-
-Now that we have the script and the servers ready and that we've added those servers in our servers.txt file we can run the following command to loop though all servers and execute the script remotely without having to copy the script to each server and individually connect to each server.
+The script stays on your computer. `bash -s` tells the remote Bash to read the script from standard input, and `<` sends the file there:
 
 ```bash
-while IFS= read -r server; do ssh "your_user@${server}" 'bash -s' < ./remote_check.sh ; done < servers.txt
+ssh alex@web1.example.com 'bash -s' < remote_check.sh
 ```
 
-What this for loop does is, it goes through each server in the servers.txt file and then it runs the following command for each item in the list:
+```text
+Host:   web1
+OS:     Ubuntu 26.04.1 LTS
+Uptime: up 2 weeks, 1 day, 8 minutes
+Load:   0.22 0.16 0.16
+Memory: 5.9Gi used of 22Gi
+Disk:   35% of / used
+```
+
+To pass arguments to the script, add them after `--`, for example `ssh alex@web1.example.com 'bash -s' -- --verbose < remote_check.sh`. Inside the script they are `$1`, `$2` and so on, as usual.
+
+## Loop over a list of servers
+
+Keep the server names in a file, one per line. Save this as `servers.txt`:
+
+```text
+web1.example.com
+web2.example.com
+web3.example.com
+```
+
+A `while read` loop goes through the file line by line. There is one trap here. The loop reads the file from standard input, and `ssh` also reads standard input. So the first `ssh` swallows the rest of the file, and the loop stops after one server.
+
+**Incorrect:**
 
 ```bash
-ssh your_user@the_server_ip 'bash -s' < ./remote_check.sh
+while read -r server; do
+    echo "== $server"
+    ssh "alex@$server" uptime
+done < servers.txt
 ```
 
-You would get the following output:
+```text
+== web1.example.com
+ 12:13:20 up 15 days, 8 min,  0 users,  load average: 0.93, 0.31, 0.20
+```
 
-![Running bash script on multiple remote servers](https://imgur.com/B1AmhUP.png)
+The `-n` option tells `ssh` not to read standard input (the same as adding `< /dev/null`). Now the loop reaches every server:
 
-## Conclusion
+```bash
+while read -r server; do
+    echo "== $server"
+    ssh -n "alex@$server" uptime
+done < servers.txt
+```
 
-This is just a really simple example on how to execute a simple script on multiple servers without having to copy the script to each server and without having to access the servers individually.
+```text
+== web1.example.com
+ 12:13:20 up 15 days, 8 min,  0 users,  load average: 0.93, 0.31, 0.20
+== web2.example.com
+ 12:13:20 up 15 days, 8 min,  0 users,  load average: 0.93, 0.31, 0.20
+== web3.example.com
+ 12:13:20 up 15 days, 8 min,  0 users,  load average: 0.93, 0.31, 0.20
+```
 
-Of course you could run a much more complex script and on many more servers.
+When you send a script with `'bash -s' < remote_check.sh`, standard input already comes from the script file, so you do not need `-n`:
 
-If you are interested in automation, I would recommend checking out the Ansible resources page on the DigitalOcean website:
+```bash
+while read -r server; do
+    echo "== $server"
+    ssh "alex@$server" 'bash -s' < remote_check.sh
+done < servers.txt
+```
 
-[Ansible Resources](https://www.digitalocean.com/community/tags/ansible)
+```text
+== web1.example.com
+Host:   web1
+OS:     Ubuntu 26.04.1 LTS
+...
+== web2.example.com
+Host:   web2
+OS:     Ubuntu 26.04.1 LTS
+...
+== web3.example.com
+Host:   web3
+OS:     Ubuntu 26.04.1 LTS
+...
+```
 
->{notice} This content was initially posted on [DevDojo](https://devdojo.com/bobbyiliev/bash-script-to-summarize-your-nginx-and-apache-access-logs)
+## Run on all servers in parallel
+
+The loop above handles one server at a time. With many servers, or a slow script, that takes a long time. Put `&` after a command to run it in the background, and use `wait` to wait until all background jobs have finished.
+
+When jobs run at the same time, their output gets mixed on the screen. So write the output of each server to its own log file, and print one status line per server. Save this as `run-on-all.sh`:
+
+```bash
+#!/bin/bash
+# Run a local script on every server in a list, in parallel.
+# Usage: ./run-on-all.sh servers.txt remote_check.sh
+
+servers_file="$1"
+script="$2"
+log_dir="logs"
+
+if [[ ! -f "$servers_file" || ! -f "$script" ]]; then
+    echo "Usage: $0 SERVERS_FILE SCRIPT" >&2
+    exit 1
+fi
+
+mkdir -p "$log_dir"
+
+run_on() {
+    local server="$1"
+    local log="${log_dir}/${server}.log"
+
+    if ssh -o BatchMode=yes -o ConnectTimeout=5 "alex@${server}" 'bash -s' < "$script" > "$log" 2>&1; then
+        echo "OK      ${server}"
+    else
+        echo "FAILED  ${server} (see ${log})"
+    fi
+}
+
+while read -r server; do
+    # Skip empty lines and comments
+    [[ -z "$server" || "$server" == \#* ]] && continue
+    run_on "$server" &
+done < "$servers_file"
+
+wait
+echo "Done. Output is in ${log_dir}/"
+```
+
+A few details:
+
+* `BatchMode=yes` makes `ssh` fail instead of stopping to ask for a password, which would hang a background job.
+* `ConnectTimeout=5` gives up on a server that does not answer within 5 seconds.
+* `> "$log" 2>&1` keeps the output and the errors of each server in its own file.
+* The `if` checks the exit code of `ssh`, which is the exit code of the remote script, or 255 if the connection failed.
+
+Make it executable and run it:
+
+```bash
+chmod +x run-on-all.sh
+./run-on-all.sh servers.txt remote_check.sh
+```
+
+```text
+OK      web2.example.com
+OK      web1.example.com
+FAILED  web3.example.com (see logs/web3.example.com.log)
+Done. Output is in logs/
+```
+
+The order of the lines changes from run to run, because the servers answer at different times. Here `web3.example.com` did not respond. Its log file shows why:
+
+```bash
+head -n 1 logs/web3.example.com.log
+```
+
+```text
+Connection timed out during banner exchange
+```
+
+The logs of the other servers hold the report from `remote_check.sh`:
+
+```bash
+cat logs/web2.example.com.log
+```
+
+```text
+Host:   web2
+OS:     Ubuntu 26.04.1 LTS
+Uptime: up 2 weeks, 1 day, 8 minutes
+Load:   0.78 0.30 0.20
+Memory: 5.9Gi used of 22Gi
+Disk:   35% of / used
+```
+
+## When to use other tools
+
+A Bash loop over SSH works well for a handful of servers and quick checks. For larger fleets, or when you need to keep servers in a known state, look at a configuration management tool such as [Ansible](https://docs.ansible.com/). It also uses SSH, but adds inventories, retries and repeatable tasks.
+
+In the next chapter, you will learn how to work with JSON data in Bash using `jq`.
