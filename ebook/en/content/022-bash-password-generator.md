@@ -1,124 +1,159 @@
-# Password Generator Bash Script
+# A Password Generator Script
 
-It's not uncommon situation where you will need to generate a random password that you can use for any software installation or when you sign-up to any website.
+You often need a random password: for a new database user, a service account or a test server. In this chapter you will write a short script that generates passwords with a chosen length and count, and you will practice `getopts`, input validation and pipes along the way.
 
-There are a lot of options in order to achieve this. You can use a password manager/vault where you often have the option to randomly generate a password or to use a website that can generate the password on your behalf.
+For your personal accounts, use a password manager such as Bitwarden, 1Password or KeePassXC, which generates strong passwords and stores them safely.
 
-You can also use Bash in your terminal (command-line) to generate a password that you can quickly use. There are a lot of ways to achieve that and I will make sure to cover few of them and will leave up to you to choose which option is most suitable with your needs.
+## Random characters from /dev/urandom
 
-## :warning: Security
+Linux has a special file, `/dev/urandom`, that returns an endless stream of random bytes from the kernel's random number generator. It is safe to use for passwords.
 
-**This script is intended to practice your bash scripting skills. You can have fun while doing simple projects with BASH, but security is not a joke, so please make sure you do not save your passwords in plain text in a local file or write them down by hand on a piece of paper.**
+Most of those bytes are not printable, so you filter them with `tr` and keep only the first few with `head`:
 
-**I will highly recommend everyone to use secure and trusted providers to generate and save the passwords.**
-
-## Script summary
-
-Let me first do a quick summary of what our script is going to do.:
-
-1. We will have to option to choose the password characters length when the script is executed.
-2. The script will then generate 5 random passwords with the length that was specified in step 1
-
-## Prerequisites
-
-You would need a bash terminal and a text editor. You can use any text editor like vi, vim, nano or Visual Studio Code.
-
-I'm running the script locally on my Linux laptop but if you're using Windows PC you can ssh to any server of your choice and execute the script there.
-
-Although the script is pretty simple, having some basic BASH scripting knowledge will help you to better understand the script and how it's working.
-
-## Generate a random password
-One of the great benefits of Linux is that you can do a lot of things using different methods. When it comes to generating a random string of characters it's not different as well.
-
-You can use several commands in order to generate a random string of characters. I will cover few of them and will provide some examples.
-
-- Using the ```date``` command.
-The date command will output the current date and time. However we also further manipulate the output in order to use it as randomly generated password. We can hash the date using md5, sha or just run it through base64. These are few examples:
-
-```
-date | md5sum
-94cb1cdecfed0699e2d98acd9a7b8f6d  -
-```
-using sha256sum:
-
-```
-date | sha256sum
-30a0c6091e194c8c7785f0d7bb6e1eac9b76c0528f02213d1b6a5fbcc76ceff4  -
-```
-using base64:
-```
-date | base64
-0YHQsSDRj9C90YMgMzAgMTk6NTE6NDggRUVUIDIwMjEK
+```bash
+LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 16; echo
 ```
 
-- We can also use openssl in order to generate pseudo-random bytes and run the output through base64. An example output will be:
+```text
+W63hADb2yNv5MCKm
 ```
-openssl rand -base64 10
-9+soM9bt8mhdcw==
-```
-Keep in mind that openssl might not be installed on your system so it's likely that you will need to install it first in order to use it.
 
-- The most preferred way is to use the pseudorandom number generator - /dev/urandom
-since it is intended for most cryptographic purposes. We would also need to manipulate the output using ```tr``` in order to translate it. An example command is:
+Your output will differ every time you run it. Here is what each part does:
 
+* `tr -dc 'A-Za-z0-9'` deletes (`-d`) every character that is not (`-c`, complement) a letter or a digit.
+* `LC_ALL=C` makes `tr` treat the input as plain bytes. Without it, `tr` on macOS stops with an "Illegal byte sequence" error.
+* `head -c 16` keeps the first 16 characters and then stops reading, which also stops `tr`.
+* `echo` prints a newline, because the password itself does not end with one.
+
+Avoid "random" values built from the current time, such as `date | md5sum`. Anyone who knows roughly when you ran the command can guess the result.
+
+## Using openssl instead
+
+If `openssl` is installed, `openssl rand` gives you random bytes in a printable format:
+
+```bash
+openssl rand -base64 18
 ```
-tr -cd '[:alnum:]' < /dev/urandom | fold -w10 | head -n 1
+
+```text
+okp5Mnb9hdT2sxvEVfQgsvj/
 ```
-With this command we take the output from /dev/urandom and translate it with ```tr``` while using all letters and digits and print the desired number of characters.
+
+Base64 turns every 3 bytes into 4 characters, so 18 bytes give a 24 character password. The output can contain `+` and `/`. If a system does not accept those, use `openssl rand -hex 16` to get 32 characters made of `0-9` and `a-f`.
 
 ## The script
-First we begin the script with the shebang. We use it to tell the operating system which interpreter to use to parse the rest of the file.
-```
+
+The script accepts three options:
+
+* `-l` for the password length (default 16)
+* `-c` for the number of passwords (default 1)
+* `-s` to include symbols
+
+Save this as `genpass.sh`:
+
+```bash
 #!/bin/bash
-```
-We can then continue and ask the user for some input. In this case we would like to know how many characters the password needs to be:
+# Generate random passwords from /dev/urandom.
 
-```
-# Ask user for password length
-clear
-printf "\n"
-read -p "How many characters you would like the password to have? " pass_length
-printf "\n"
-``` 
-Generate the passwords and then print it so the user can use it.
-```
-# This is where the magic happens!
-# Generate a list of 10 strings and cut it to the desired value provided from the user
+usage() {
+    echo "Usage: $0 [-l length] [-c count] [-s]" >&2
+    echo "  -l  password length, 8 to 128 (default: 16)" >&2
+    echo "  -c  number of passwords, 1 to 50 (default: 1)" >&2
+    echo "  -s  include symbols" >&2
+    exit 1
+}
 
-for i in {1..10}; do tr -cd '[:alnum:]' < /dev/urandom | fold -w"${pass_length}" | head -n 1; done
+length=16
+count=1
+chars='A-Za-z0-9'
 
-# Print a farewell message
-printf "Goodbye, %s\n" "$USER"
-```
+while getopts ":l:c:s" opt; do
+    case "$opt" in
+        l) length="$OPTARG" ;;
+        c) count="$OPTARG" ;;
+        s) chars='A-Za-z0-9!@#%^&*_+=-' ;;
+        *) usage ;;
+    esac
+done
 
-## The full script:
-```
-#!/bin/bash
-#=======================================
-# Password generator with login option
-#=======================================
+if [[ ! "$length" =~ ^[0-9]+$ ]] || (( length < 8 || length > 128 )); then
+    echo "Error: length must be a number from 8 to 128" >&2
+    exit 1
+fi
 
-# Ask user for the string length
-clear
-printf "\n"
-read -p "How many characters you would like the password to have? " pass_length
-printf "\n"
+if [[ ! "$count" =~ ^[0-9]+$ ]] || (( count < 1 || count > 50 )); then
+    echo "Error: count must be a number from 1 to 50" >&2
+    exit 1
+fi
 
-# This is where the magic happens!
-# Generate a list of 10 strings and cut it to the desired value provided from the user
-
-for i in {1..10}; do tr -cd '[:alnum:]' < /dev/urandom | fold -w"${pass_length}" | head -n 1; done
-
-# Print a farewell message
-printf "Goodbye, %s\n" "$USER"
+for (( i = 1; i <= count; i++ )); do
+    LC_ALL=C tr -dc "$chars" < /dev/urandom | head -c "$length"
+    echo
+done
 ```
 
-## Conclusion
-This is pretty much how you can use simple bash script to generate random passwords. 
+A few things to notice:
 
-:warning: **As already mentioned, please make sure to use strong passwords in order to make sure your account is protected. Also whenever is possible use 2 factor authentication as this will provide additional layer of security for your account.**
+* In `":l:c:s"`, a colon after a letter means that option needs a value. The leading colon tells `getopts` to stay quiet about bad options, so the `*)` branch can print the usage message instead.
+* The regular expression `^[0-9]+$` checks that the value contains only digits before you compare it as a number. Without this check, `-l 10x` would cause a "value too great for base" error inside `(( ))`, and `-l abc` would be read as the name of a variable.
+* The `-` in the symbol list is the last character, so `tr` reads it as a dash and not as a range.
+* Errors and the usage message go to standard error with `>&2`, and the script exits with status 1. The next chapter explains redirection in detail.
 
-While the script is working fine, it expects that the user will provide the requested input.  In order to prevent any issues you would need to do some more advance checks on the user input in order to make sure the script will continue to work fine even if the provided input does not match our needs.
+Make the script executable and run it with the defaults:
 
-## Contributed by
-[Alex Georgiev](https://twitter.com/alexgeorgiev17)
+```bash
+chmod +x genpass.sh
+./genpass.sh
+```
+
+```text
+8cHC78Ona6eXTafC
+```
+
+Generate three passwords of 24 characters:
+
+```bash
+./genpass.sh -l 24 -c 3
+```
+
+```text
+bRwjyA8YXD9CZeOlg6Jgg9RQ
+2PYv0ETYJPLJhPUo3liOYszF
+WU7P8lYM3eO9wE00LYgSrjT9
+```
+
+Add symbols with `-s`:
+
+```bash
+./genpass.sh -l 20 -c 2 -s
+```
+
+```text
+G%PLlnRiS@15JC&p-xAi
+UMAFRSg3gDmz0n4Jj3f7
+```
+
+The random values on your machine will be different. Invalid input stops the script with a clear message:
+
+```bash
+./genpass.sh -l 5
+./genpass.sh -x
+```
+
+```text
+Error: length must be a number from 8 to 128
+Usage: ./genpass.sh [-l length] [-c count] [-s]
+  -l  password length, 8 to 128 (default: 16)
+  -c  number of passwords, 1 to 50 (default: 1)
+  -s  include symbols
+```
+
+>{notice} If you add `set -o pipefail` to a script (see the Writing Safer Scripts chapter), the `tr ... | head` pipeline returns status 141. This happens because `head` stops reading and `tr` is ended by a SIGPIPE signal. The password is still correct. Combined with `set -e`, though, the script would exit after the first password, so leave `pipefail` out of this script or use `openssl rand` instead.
+
+## Summary
+
+* `/dev/urandom` with `tr -dc` and `head -c` gives you random characters from a set you choose.
+* `openssl rand -base64` or `openssl rand -hex` is a short alternative.
+* `getopts` handles options, and a regular expression check keeps bad input out of arithmetic.
+
+Next, you will learn how redirection works, including the `>&2` and `<` operators used in this script.

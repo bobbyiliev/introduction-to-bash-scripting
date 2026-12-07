@@ -1,336 +1,232 @@
-# Automatic WordPress on LAMP installation with BASH
+# Installing WordPress on a LAMP Stack
 
-Here is an example of a full LAMP and WordPress installation that works on any Debian-based machine.
+Setting up a web server by hand means running dozens of commands in the right order. A script does the same work in a few minutes, the same way every time. In this chapter you will write a script that installs WordPress on a LAMP stack (Linux, Apache, MariaDB and PHP) on a fresh Ubuntu 26.04 server.
 
-# Prerequisites
+The script uses many ideas from earlier chapters: functions, `set -euo pipefail`, input validation, parameter expansion and here-documents.
 
-- A Debian-based machine (Ubuntu, Debian, Linux Mint, etc.)
+## Prerequisites
 
-# Planning the functionality
+* A fresh Ubuntu 26.04 server and a user with `sudo` rights.
+* A domain name, for example `example.com`, with a DNS record that points to the server's IP address. You can test without DNS by sending a `Host` header with `curl`, as shown at the end of this chapter.
 
-Let's start again by going over the main functionality of the script:
+## What the script does
 
-**Lamp Installation**
+1. Installs Apache, MariaDB, PHP and the PHP extensions WordPress needs.
+2. Creates a database and a database user with a random password.
+3. Downloads the latest WordPress release.
+4. Writes `wp-config.php` with the database details and fresh secret keys.
+5. Sets the file ownership and permissions.
+6. Creates and enables an Apache virtual host for the domain.
 
-* Update the package manager
-* Install a firewall (ufw)
-* Allow SSH, HTTP and HTTPS traffic
-* Install Apache2
-* Install & Configure MariaDB
-* Install PHP and required plugins
-* Enable all required Apache2 mods
+## The script
 
-**Apache Virtual Host Setup**
-
-* Create a directory in `/var/www`
-* Configure permissions to the directory
-* Create the `$domain` file under `/etc/apache2/sites-available` and append the required Virtualhost content
-* Enable the site
-* Restart Apache2
-
-**SSL Config**
-
-* Generate the OpenSSL certificate
-* Append the SSL certificate to the `ssl-params.conf` file
-* Append the SSL config to the Virtualhost file
-* Enable SSL
-* Reload Apache2
-
-**Database Config**
-
-* Create a database
-* Create a user
-* Flush Privileges
-
-**WordPress Config**
-
-* Install required WordPress PHP plugins
-* Install WordPress
-* Append the required information to `wp-config.php` file
-
-Without further ado, let's start writing the script.
-
-# The script
-
-We start by setting our variables and asking the user to input their domain:
-
-```bash
-echo 'Please enter your domain of preference without www:'
-read DOMAIN
-echo "Please enter your Database username:"
-read DBUSERNAME
-echo "Please enter your Database password:"
-read DBPASSWORD
-echo "Please enter your Database name:"
-read DBNAME
-
-ip=$(hostname -I | cut -f1 -d' ')
-```
-
-We are now ready to start writing our functions. Start by creating the `lamp_install()` function. Inside of it, we are going to update the system, install ufw, allow SSH, HTTP and HTTPS traffic, install Apache2, install MariaDB and PHP. We are also going to enable all required Apache2 mods.
-
-```bash
-lamp_install () {
-	apt update -y
-	apt install ufw
-	ufw enable
-	ufw allow OpenSSH
-	ufw allow in "WWW Full"
-
-	apt install apache2 -y
-	apt install mariadb-server
-	mysql_secure_installation -y
-	apt install php libapache2-mod-php php-mysql -y
-	sed -i "2d" /etc/apache2/mods-enabled/dir.conf
-	sed -i "2i\\\tDirectoryIndex index.php index.html index.cgi index.pl index.xhtml index.htm" /etc/apache2/mods-enabled/dir.conf
-	systemctl reload apache2
-	
-}
-```
-
-Next, we are going to create the `apache_virtualhost_setup()` function. Inside of it, we are going to create a directory in `/var/www`, configure permissions to the directory, create the `$domain` file under `/etc/apache2/sites-available` and append the required Virtualhost content, enable the site and restart Apache2.
-
-```bash
-apache_virtual_host_setup () {
-	mkdir "/var/www/$DOMAIN"
-	chown -R "$USER:$USER" "/var/www/$DOMAIN"
-
-	echo "<VirtualHost *:80>" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerName $DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerAlias www.$DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerAdmin webmaster@localhost" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tDocumentRoot /var/www/$DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e '\tErrorLog ${APACHE_LOG_DIR}/error.log' >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e '\tCustomLog ${APACHE_LOG_DIR}/access.log combined' >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo "</VirtualHost>" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	a2ensite "$DOMAIN"
-	a2dissite 000-default
-	systemctl reload apache2
-
-}
-```
-
-Next, we are going to create the `ssl_config()` function. Inside of it, we are going to generate the OpenSSL certificate, append the SSL certificate to the `ssl-params.conf` file, append the SSL config to the Virtualhost file, enable SSL and reload Apache2.
-
-```bash
-ssl_config () {
-	openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/apache-selfsigned.key -out /etc/ssl/certs/apache-selfsigned.crt
-	
-	echo "SSLCipherSuite EECDH+AESGCM:EDH+AESGCM:AES256+EECDH:AES256+EDH" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLProtocol All -SSLv2 -SSLv3 -TLSv1 -TLSv1.1" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLHonorCipherOrder On" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "Header always set X-Frame-Options DENY" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "Header always set X-Content-Type-Options nosniff" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLCompression off" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLUseStapling on" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLStaplingCache \"shmcb:logs/stapling-cache(150000)\"" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLSessionTickets Off" >> /etc/apache2/conf-available/ssl-params.conf
-	
-	cp /etc/apache2/sites-available/default-ssl.conf /etc/apache2/sites-available/default-ssl.conf.bak
-	sed -i "s/var\/www\/html/var\/www\/$DOMAIN/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "s/etc\/ssl\/certs\/ssl-cert-snakeoil.pem/etc\/ssl\/certs\/apache-selfsigned.crt/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "s/etc\/ssl\/private\/ssl-cert-snakeoil.key/etc\/ssl\/private\/apache-selfsigned.key/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "4i\\\t\tServerName $ip" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "22i\\\tRedirect permanent \"/\" \"https://$ip/\"" /etc/apache2/sites-available/000-default.conf
-	a2enmod ssl
-	a2enmod headers
-	a2ensite default-ssl
-	a2enconf ssl-params
-	systemctl reload apache2
-}
-```
-
-Next, we are going to create the `db_setup()` function. Inside of it, we are going to create the database, create the user and grant all privileges to the user.
-
-```bash
-db_config () {
-	mysql -e "CREATE DATABASE $DBNAME;"
-	mysql -e "GRANT ALL ON $DBNAME.* TO '$DBUSERNAME'@'localhost' IDENTIFIED BY '$DBPASSWORD' WITH GRANT OPTION;"
-	mysql -e "FLUSH PRIVILEGES;"
-}
-```
-
-Next, we are going to create the `wordpress_config()` function. Inside of it, we are going to download the latest version of WordPress, extract it to the `/var/www/$DOMAIN` directory, create the `wp-config.php` file and append the required content to it.
-
-```bash
-wordpress_config () {
-	db_config
-
-	
-	apt install php-curl php-gd php-mbstring php-xml php-xmlrpc php-soap php-intl php-zip -y
-	systemctl restart apache2
-	sed -i "8i\\\t<Directory /var/www/$DOMAIN/>" "/etc/apache2/sites-available/${DOMAIN}.conf"
-	sed -i "9i\\\t\tAllowOverride All" "/etc/apache2/sites-available/${DOMAIN}.conf"
-	sed -i "10i\\\t</Directory>" "/etc/apache2/sites-available/${DOMAIN}.conf"
-
-	a2enmod rewrite
-	systemctl restart apache2
-
-	apt install curl
-	cd /tmp || exit
-	curl -O https://wordpress.org/latest.tar.gz
-	tar xzvf latest.tar.gz
-	touch /tmp/wordpress/.htaccess
-	cp /tmp/wordpress/wp-config-sample.php /tmp/wordpress/wp-config.php
-	mkdir /tmp/wordpress/wp-content/upgrade
-	cp -a /tmp/wordpress/. "/var/www/$DOMAIN"
-	chown -R www-data:www-data "/var/www/$DOMAIN"
-	find "/var/www/$DOMAIN/" -type d -exec chmod 750 {} \;
-	find "/var/www/$DOMAIN/" -type f -exec chmod 640 {} \;
-	curl -s https://api.wordpress.org/secret-key/1.1/salt/ >> "/var/www/${DOMAIN}/wp-config.php"
-	echo "define('FS_METHOD', 'direct');" >> "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "51,58d" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/database_name_here/$DBNAME/1" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/username_here/$DBUSERNAME/1" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/password_here/$DBPASSWORD/1" "/var/www/${DOMAIN}/wp-config.php"
-}
-```
-
-And finally, we are going to create the `execute()` function. Inside of it, we are going to call all the functions we created above.
-
-```bash
-execute () {
-	lamp_install
-	apache_virtual_host_setup
-	ssl_config
-	wordpress_config
-}
-```
-
-With this, you have the script ready and you are ready to run it. And if you need the full script, you can find it in the next section.
-
-# The full script
+Save this as `wp-install.sh`:
 
 ```bash
 #!/bin/bash
+# Install Apache, MariaDB, PHP and WordPress on Ubuntu.
+# Usage: sudo ./wp-install.sh example.com
 
-echo 'Please enter your domain of preference without www:'
-read DOMAIN
-echo "Please enter your Database username:"
-read DBUSERNAME
-echo "Please enter your Database password:"
-read DBPASSWORD
-echo "Please enter your Database name:"
-read DBNAME
+set -euo pipefail
 
-ip=$(hostname -I | cut -f1 -d' ')
+if [[ $# -ne 1 ]]; then
+    echo "Usage: $0 domain" >&2
+    exit 1
+fi
 
-lamp_install () {
-	apt update -y
-	apt install ufw
-	ufw enable
-	ufw allow OpenSSH
-	ufw allow in "WWW Full"
+if [[ ! "$1" =~ ^[a-z0-9.-]+$ ]]; then
+    echo "Error: '$1' is not a valid domain name" >&2
+    exit 1
+fi
 
-	apt install apache2 -y
-	apt install mariadb-server
-	mysql_secure_installation -y
-	apt install php libapache2-mod-php php-mysql -y
-	sed -i "2d" /etc/apache2/mods-enabled/dir.conf
-	sed -i "2i\\\tDirectoryIndex index.php index.html index.cgi index.pl index.xhtml index.htm" /etc/apache2/mods-enabled/dir.conf
-	systemctl reload apache2
-	
+if [[ "$EUID" -ne 0 ]]; then
+    echo "Error: run this script as root or with sudo" >&2
+    exit 1
+fi
+
+domain="$1"
+web_root="/var/www/${domain}"
+db_name="wp_${domain//[.-]/_}"
+db_user="$db_name"
+db_pass="$(openssl rand -hex 20)"
+
+install_packages() {
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y apache2 mariadb-server php libapache2-mod-php php-mysql \
+        php-curl php-gd php-intl php-mbstring php-xml php-zip curl
+    systemctl enable --now apache2 mariadb
 }
 
-apache_virtual_host_setup () {
-	mkdir "/var/www/$DOMAIN"
-	chown -R "$USER:$USER" "/var/www/$DOMAIN"
-
-	echo "<VirtualHost *:80>" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerName $DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerAlias www.$DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tServerAdmin webmaster@localhost" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e "\tDocumentRoot /var/www/$DOMAIN" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e '\tErrorLog ${APACHE_LOG_DIR}/error.log' >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo -e '\tCustomLog ${APACHE_LOG_DIR}/access.log combined' >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	echo "</VirtualHost>" >> "/etc/apache2/sites-available/${DOMAIN}.conf"
-	a2ensite "$DOMAIN"
-	a2dissite 000-default
-	systemctl reload apache2
-
+create_database() {
+    mysql <<EOF
+CREATE DATABASE IF NOT EXISTS ${db_name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE OR REPLACE USER '${db_user}'@'localhost' IDENTIFIED BY '${db_pass}';
+GRANT ALL PRIVILEGES ON ${db_name}.* TO '${db_user}'@'localhost';
+EOF
 }
 
-
-ssl_config () {
-	openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/apache-selfsigned.key -out /etc/ssl/certs/apache-selfsigned.crt
-	
-	echo "SSLCipherSuite EECDH+AESGCM:EDH+AESGCM:AES256+EECDH:AES256+EDH" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLProtocol All -SSLv2 -SSLv3 -TLSv1 -TLSv1.1" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLHonorCipherOrder On" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "Header always set X-Frame-Options DENY" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "Header always set X-Content-Type-Options nosniff" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLCompression off" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLUseStapling on" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLStaplingCache \"shmcb:logs/stapling-cache(150000)\"" >> /etc/apache2/conf-available/ssl-params.conf
-	echo "SSLSessionTickets Off" >> /etc/apache2/conf-available/ssl-params.conf
-	
-	cp /etc/apache2/sites-available/default-ssl.conf /etc/apache2/sites-available/default-ssl.conf.bak
-	sed -i "s/var\/www\/html/var\/www\/$DOMAIN/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "s/etc\/ssl\/certs\/ssl-cert-snakeoil.pem/etc\/ssl\/certs\/apache-selfsigned.crt/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "s/etc\/ssl\/private\/ssl-cert-snakeoil.key/etc\/ssl\/private\/apache-selfsigned.key/1" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "4i\\\t\tServerName $ip" /etc/apache2/sites-available/default-ssl.conf
-	sed -i "22i\\\tRedirect permanent \"/\" \"https://$ip/\"" /etc/apache2/sites-available/000-default.conf
-	a2enmod ssl
-	a2enmod headers
-	a2ensite default-ssl
-	a2enconf ssl-params
-	systemctl reload apache2
-}
-	
-db_config () {
-	mysql -e "CREATE DATABASE $DBNAME;"
-	mysql -e "GRANT ALL ON $DBNAME.* TO '$DBUSERNAME'@'localhost' IDENTIFIED BY '$DBPASSWORD' WITH GRANT OPTION;"
-	mysql -e "FLUSH PRIVILEGES;"
+download_wordpress() {
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    curl -fsSL https://wordpress.org/latest.tar.gz -o "${tmp_dir}/wordpress.tar.gz"
+    tar -xzf "${tmp_dir}/wordpress.tar.gz" -C "$tmp_dir"
+    mkdir -p "$web_root"
+    cp -a "${tmp_dir}/wordpress/." "$web_root/"
+    rm -rf "$tmp_dir"
 }
 
-wordpress_config () {
-	db_config
+write_wp_config() {
+    local salts
+    salts="$(curl -fsSL https://api.wordpress.org/secret-key/1.1/salt/)"
 
-	
-	apt install php-curl php-gd php-mbstring php-xml php-xmlrpc php-soap php-intl php-zip -y
-	systemctl restart apache2
-	sed -i "8i\\\t<Directory /var/www/$DOMAIN/>" "/etc/apache2/sites-available/${DOMAIN}.conf"
-	sed -i "9i\\\t\tAllowOverride All" "/etc/apache2/sites-available/${DOMAIN}.conf"
-	sed -i "10i\\\t</Directory>" "/etc/apache2/sites-available/${DOMAIN}.conf"
+    cat > "${web_root}/wp-config.php" <<EOF
+<?php
+define( 'DB_NAME', '${db_name}' );
+define( 'DB_USER', '${db_user}' );
+define( 'DB_PASSWORD', '${db_pass}' );
+define( 'DB_HOST', 'localhost' );
+define( 'DB_CHARSET', 'utf8mb4' );
+define( 'DB_COLLATE', '' );
 
-	a2enmod rewrite
-	systemctl restart apache2
+${salts}
 
-	apt install curl
-	cd /tmp || exit
-	curl -O https://wordpress.org/latest.tar.gz
-	tar xzvf latest.tar.gz
-	touch /tmp/wordpress/.htaccess
-	cp /tmp/wordpress/wp-config-sample.php /tmp/wordpress/wp-config.php
-	mkdir /tmp/wordpress/wp-content/upgrade
-	cp -a /tmp/wordpress/. "/var/www/$DOMAIN"
-	chown -R www-data:www-data "/var/www/$DOMAIN"
-	find "/var/www/$DOMAIN/" -type d -exec chmod 750 {} \;
-	find "/var/www/$DOMAIN/" -type f -exec chmod 640 {} \;
-	curl -s https://api.wordpress.org/secret-key/1.1/salt/ >> "/var/www/${DOMAIN}/wp-config.php"
-	echo "define('FS_METHOD', 'direct');" >> "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "51,58d" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/database_name_here/$DBNAME/1" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/username_here/$DBUSERNAME/1" "/var/www/${DOMAIN}/wp-config.php"
-	sed -i "s/password_here/$DBPASSWORD/1" "/var/www/${DOMAIN}/wp-config.php"
+\$table_prefix = 'wp_';
+
+define( 'WP_DEBUG', false );
+define( 'FS_METHOD', 'direct' );
+
+if ( ! defined( 'ABSPATH' ) ) {
+    define( 'ABSPATH', __DIR__ . '/' );
 }
 
-execute () {
-	lamp_install
-	apache_virtual_host_setup
-	ssl_config
-	wordpress_config
+require_once ABSPATH . 'wp-settings.php';
+EOF
 }
+
+set_permissions() {
+    chown -R www-data:www-data "$web_root"
+    find "$web_root" -type d -exec chmod 755 {} +
+    find "$web_root" -type f -exec chmod 644 {} +
+    chmod 640 "${web_root}/wp-config.php"
+}
+
+create_virtual_host() {
+    cat > "/etc/apache2/sites-available/${domain}.conf" <<EOF
+<VirtualHost *:80>
+    ServerName ${domain}
+    ServerAlias www.${domain}
+    DocumentRoot ${web_root}
+
+    <Directory ${web_root}>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog \${APACHE_LOG_DIR}/${domain}-error.log
+    CustomLog \${APACHE_LOG_DIR}/${domain}-access.log combined
+</VirtualHost>
+EOF
+
+    a2enmod rewrite
+    a2ensite "$domain"
+    a2dissite 000-default
+    apache2ctl configtest
+    systemctl restart apache2
+}
+
+main() {
+    install_packages
+    create_database
+    download_wordpress
+    write_wp_config
+    set_permissions
+    create_virtual_host
+    echo "WordPress is ready. Open http://${domain} to finish the setup."
+}
+
+main
+```
+
+## How it works
+
+**Safety settings and input.** `set -euo pipefail` stops the script at the first failed command, at the first use of an unset variable, and when any command in a pipeline fails. The domain comes from the first argument. The regular expression allows only lowercase letters, digits, dots and dashes. This blocks typos and also keeps unsafe characters out of the SQL and the Apache configuration, where the domain is used later.
+
+**Database names.** `${domain//[.-]/_}` replaces every dot and dash with an underscore, so `example.com` becomes the database and user name `wp_example_com`. The password comes from `openssl rand -hex 20`, which gives 40 random hex characters. You never have to type or remember it, because it is stored in `wp-config.php`.
+
+**Installing packages.** `DEBIAN_FRONTEND=noninteractive` stops `apt-get` from asking questions. `systemctl enable --now` starts Apache and MariaDB and makes them start again after a reboot. On Ubuntu, the MariaDB `root` user logs in through the system `root` account (socket authentication), so the script can run `mysql` without a password. Recent MariaDB versions no longer create the anonymous users and test database that `mysql_secure_installation` used to remove.
+
+**Creating the database.** The SQL statements are passed to `mysql` with a here-document. `CREATE DATABASE IF NOT EXISTS` and `CREATE OR REPLACE USER` make the script safe to run more than once: a second run keeps the database and sets a new password for the user.
+
+**Downloading WordPress.** The archive goes into a temporary directory made by `mktemp -d`. The `-f` flag makes `curl` fail on HTTP errors, so `set -e` stops the script instead of extracting an error page.
+
+**Writing wp-config.php.** Instead of copying `wp-config-sample.php` and changing it with `sed`, the script writes the whole file with a here-document. The secret keys come from the WordPress API, which returns eight ready-made `define()` lines. Because the delimiter `EOF` is not quoted, Bash expands `${db_name}`, `${db_pass}` and `${salts}`. The PHP variable `$table_prefix` must stay as it is, so its `$` is escaped with a backslash. `FS_METHOD` set to `direct` lets WordPress install plugins and updates without asking for FTP details.
+
+**Permissions.** The web server user `www-data` owns the files so WordPress can update itself. Directories get `755`, files `644`, and `wp-config.php` gets `640` because it contains the database password.
+
+**Virtual host.** Another here-document writes the Apache configuration. `\${APACHE_LOG_DIR}` is escaped because Apache, not Bash, should read that variable. `AllowOverride All` lets WordPress use `.htaccess` for pretty permalinks, which also need the `rewrite` module. `apache2ctl configtest` checks the configuration before the restart, so a mistake stops the script and does not take the web server down.
+
+## Running the script
+
+```bash
+chmod +x wp-install.sh
+sudo ./wp-install.sh example.com
+```
+
+After the package installation output, the end looks like this:
+
+```text
+...
+Enabling module rewrite.
+...
+Enabling site example.com.
+...
+Site 000-default disabled.
+...
+Syntax OK
+WordPress is ready. Open http://example.com to finish the setup.
+```
+
+If DNS for the domain is not set up yet, you can still check the site from the server with `curl` and a `Host` header. WordPress redirects every page to its installer until the setup is done:
+
+```bash
+curl -sI -H "Host: example.com" http://localhost/ | grep -E "HTTP|Location"
+curl -s -H "Host: example.com" http://localhost/wp-admin/install.php | grep -o "<title>.*</title>"
+```
+
+```text
+HTTP/1.1 302 Found
+Location: http://example.com/wp-admin/install.php
+<title>WordPress &rsaquo; Installation</title>
+```
+
+Open `http://example.com` in your browser to choose the site title and create the admin account.
+
+## Optional: firewall
+
+If you use `ufw`, allow SSH before you enable it, so you do not lock yourself out:
+
+```bash
+sudo ufw allow ssh
+sudo ufw allow "Apache Full"
+sudo ufw --force enable
+```
+
+`Apache Full` opens ports 80 and 443.
+
+## HTTPS with Let's Encrypt
+
+Once DNS points to the server, get a free TLS certificate with [Certbot](https://certbot.eff.org/). The Apache plugin finds the virtual host by its `ServerName`, adds the HTTPS configuration and sets up automatic renewal:
+
+```bash
+sudo apt-get install -y certbot python3-certbot-apache
+sudo certbot --apache -d example.com -d www.example.com
 ```
 
 ## Summary
 
-The script does the following:
+* Functions split a long installation into steps that are easy to read and change.
+* Here-documents write SQL, PHP and Apache files in one block, without long chains of `echo` or `sed`.
+* `IF NOT EXISTS`, `CREATE OR REPLACE` and `mkdir -p` let you run the script again without errors.
 
-  * Install LAMP
-  * Create a virtual host
-  * Configure SSL
-  * Install WordPress
-  * Configure WordPress
-
-With this being said, I hope you enjoyed this example.
+For all `wp-config.php` settings, see the [WordPress documentation](https://developer.wordpress.org/advanced-administration/wordpress/wp-config/). The next chapter lists common Bash errors and how to fix them.
