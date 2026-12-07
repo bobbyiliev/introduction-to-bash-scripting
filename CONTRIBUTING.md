@@ -27,13 +27,15 @@ All the Markdown files for the 'Introduction to Bash Scripting' guide are locate
 
 For example if you are adding a Bulgarian translation copy the `./ebook/en` folder to `./ebook/bg`, translate the `.md` files in the `content` directory and submit a PR.
 
-### PDF Generation
+### Building the eBook
 
-The project uses [Ibis](https://github.com/themsaid/ibis/) developed by [Mohamed Said](https://github.com/themsaid).
+The eBook is built with [Ibis Next](https://github.com/Hi-Folks/ibis-next). See the [Build the eBook](README.md#build-the-ebook) section of the README for the steps.
 
-Make sure to follow the steps on how to get Ibis installed and how to use it here:
+### Writing chapters
 
-[Getting started with Ibis](https://github.com/themsaid/ibis/#installation)
+- Run every script on a current Bash version and paste the real output in a `text` block after it.
+- Every `bash` code block is checked with ShellCheck in CI. You can run the same check locally with `./scripts/shellcheck-ebook.sh ebook/en/content`.
+- Write in plain English with short sentences, so readers whose first language is not English can follow. Avoid emoji.
 
 ## Issue Creation
 
