@@ -13,7 +13,7 @@
 
 A free, open-source eBook that teaches you Bash scripting. You will learn how to write scripts that combine Linux commands and automate the repetitive tasks in your daily work.
 
-The book is for developers, system administrators, DevOps engineers and students who are comfortable in a terminal and want to start scripting. The first chapters cover the basics, from variables to functions, safer scripts and debugging. The rest of the book uses them in practical scripts. Every script was run on Bash 5.3 and checked with ShellCheck.
+The book is for developers, system administrators, DevOps engineers and students who are comfortable in a terminal and want to start scripting. Part 1 covers the basics, from variables to functions, safer scripts and debugging, and ends with your first complete script. Part 2, Advanced Bash, covers text processing, JSON and APIs, background jobs and signals, scheduling, portability and testing, and ends with a complete backup script. Every script was run on Bash 5.3 and checked with ShellCheck.
 
 **If the book helps you, please give the repository a star.**
 
@@ -28,6 +28,9 @@ Released versions are on the [releases page](https://github.com/bobbyiliev/intro
 ## Chapters
 
 - [About the book](ebook/en/content/000-about-the-author.md)
+
+### Part 1: The Basics
+
 - [Introduction to Bash Scripting](ebook/en/content/001-introduction-to-bash.md)
 - [Bash Structure](ebook/en/content/002-bash-structure.md)
 - [Bash Hello World](ebook/en/content/003-bash-hello-world.md)
@@ -35,6 +38,7 @@ Released versions are on the [releases page](https://github.com/bobbyiliev/intro
 - [Bash User Input](ebook/en/content/005-bash-user-input.md)
 - [Bash Comments](ebook/en/content/006-bash-comments.md)
 - [Bash Arguments](ebook/en/content/007-bash-arguments.md)
+- [Redirection](ebook/en/content/007-bash-redirection.md)
 - [Bash Arrays](ebook/en/content/008-bash-arrays.md)
 - [Bash Conditional Expressions](ebook/en/content/009-bash-conditional-expressions.md)
 - [Bash Conditionals](ebook/en/content/010-bash-conditionals.md)
@@ -44,16 +48,21 @@ Released versions are on the [releases page](https://github.com/bobbyiliev/intro
 - [Debugging and Testing](ebook/en/content/013-debugging-and-testing.md)
 - [Creating Custom Bash Commands](ebook/en/content/014-creating-custom-bash-commands.md)
 - [Writing Your First Bash Script](ebook/en/content/015-writing-your-first-bash-script.md)
-- [Creating an Interactive Menu](ebook/en/content/016-creating-an-interactive-menu-in-bash.md)
-- [Running Scripts on Multiple Servers](ebook/en/content/017-executing-bash-script-on-multiple-remote-server.md)
-- [Working with JSON Using jq](ebook/en/content/018-working-with-json-in-bash-using-jq.md)
-- [Using the Cloudflare API with Bash](ebook/en/content/019-working-with-cloudflare-api-with-bash.md)
-- [Summarizing Web Server Logs](ebook/en/content/020-nginx-and-apache-log-parser.md)
-- [Sending Emails from Bash](ebook/en/content/021-how-to-send-emails-with-bash.md)
-- [A Password Generator Script](ebook/en/content/022-bash-password-generator.md)
-- [Redirection](ebook/en/content/023-bash-redirection.md)
-- [Installing WordPress on a LAMP Stack](ebook/en/content/024-automating-wordpress-lamp-with-bash.md)
-- [Common Bash Errors and Fixes](ebook/en/content/025-common-bash-errors-and-fixes.md)
+- [Common Bash Errors and Fixes](ebook/en/content/016-common-bash-errors-and-fixes.md)
+
+### Part 2: Advanced Bash
+
+- [About this part](ebook/en/content/017-advanced-bash.md)
+- [Parameter Expansion](ebook/en/content/018-parameter-expansion.md)
+- [Pattern Matching and Regular Expressions](ebook/en/content/019-pattern-matching.md)
+- [Text Processing with grep, sed and awk](ebook/en/content/020-text-processing.md)
+- [JSON and HTTP APIs](ebook/en/content/021-json-and-http-apis.md)
+- [File Descriptors and Process Substitution](ebook/en/content/022-file-descriptors-and-process-substitution.md)
+- [Subshells, Jobs and Signals](ebook/en/content/023-subshells-jobs-and-signals.md)
+- [Automating Tasks](ebook/en/content/024-automating-tasks.md)
+- [Portable and Fast Scripts](ebook/en/content/025-portable-and-fast-scripts.md)
+- [Testing and CI](ebook/en/content/026-testing-and-ci.md)
+- [Project: A Backup Script](ebook/en/content/027-project-backup-script.md)
 - [Wrap Up](ebook/en/content/100-bash-wrap-up.md)
 
 ## Translations
