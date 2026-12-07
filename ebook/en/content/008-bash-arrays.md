@@ -2,37 +2,23 @@
 
 A variable holds one value. An array holds a list of values under one name, for example a list of servers, users or files. Arrays let you keep related values together and loop over them.
 
-## Creating an array
+## Creating an array and reading elements
 
-To create an array, put the values in parentheses and separate them with spaces:
+To create an array, put the values in parentheses and separate them with spaces. As with normal variables, there are no spaces around the `=` sign. Quote each value, so that values with spaces stay in one piece.
+
+Each element has a numeric index. The first element has the index `0`. A negative index counts from the end, so `-1` is the last element (Bash 4.3 or newer):
 
 ```bash
 servers=("web1.example.com" "web2.example.com" "db1.example.com")
-```
 
-As with normal variables, there are no spaces around the `=` sign. Quote each value, so that values with spaces stay in one piece.
-
-## Accessing elements
-
-Each element has a numeric index. The first element has the index `0`:
-
-```bash
 echo "${servers[0]}"
 echo "${servers[2]}"
+echo "${servers[-1]}"
 ```
 
 ```text
 web1.example.com
 db1.example.com
-```
-
-A negative index counts from the end, so `-1` is the last element (Bash 4.3 or newer):
-
-```bash
-echo "${servers[-1]}"
-```
-
-```text
 db1.example.com
 ```
 
@@ -74,7 +60,7 @@ File: annual report.pdf
 File: notes.txt
 ```
 
-Without the quotes, Bash splits `annual report.pdf` into two words.
+Without the quotes, Bash splits `annual report.pdf` into two words:
 
 **Incorrect:**
 
@@ -132,20 +118,7 @@ web2.example.com db1.example.com
 db1.example.com cache1.example.com
 ```
 
-The second number is a count, not an end index. `:1:2` means "2 elements, starting at index 1".
-
-The same syntax works on a string, where it counts characters:
-
-```bash
-text="Hello, World"
-echo "${text:0:5}"
-echo "${text:7}"
-```
-
-```text
-Hello
-World
-```
+The second number is a count, not an end index. `:1:2` means "2 elements, starting at index 1". On a string, the same syntax counts characters, as you saw in the Bash Variables chapter.
 
 ## Removing an element
 
@@ -155,28 +128,20 @@ Use `unset` to remove an element. Put the name in single quotes, so that Bash do
 unset 'servers[1]'
 echo "${servers[@]}"
 echo "${#servers[@]}"
+echo "${!servers[@]}"
 ```
 
 ```text
 web1.example.com db1.example.com cache1.example.com
 3
-```
-
-The other elements keep their indexes, so there is now a gap at index `1`. To see which indexes are in use, put `!` in front of the name:
-
-```bash
-echo "${!servers[@]}"
-```
-
-```text
 0 2 3
 ```
 
-To delete the whole array, use `unset servers`.
+The other elements keep their indexes, so there is now a gap at index `1`. The last line shows this: `!` in front of the name gives the indexes that are in use. To delete the whole array, use `unset servers`.
 
 ## Looping over an array
 
-A `for` loop over `"${array[@]}"` runs once for each element. Save this as `check-servers.sh`:
+A `for` loop over `"${array[@]}"` runs once for each element. If you also need the index, loop over `"${!array[@]}"` instead. Save this as `check-servers.sh`:
 
 ```bash
 #!/bin/bash
@@ -186,20 +151,6 @@ servers=("web1.example.com" "web2.example.com" "db1.example.com")
 for server in "${servers[@]}"; do
     echo "Checking $server"
 done
-```
-
-```text
-Checking web1.example.com
-Checking web2.example.com
-Checking db1.example.com
-```
-
-If you also need the index, loop over `"${!array[@]}"` instead:
-
-```bash
-#!/bin/bash
-
-servers=("web1.example.com" "web2.example.com" "db1.example.com")
 
 for i in "${!servers[@]}"; do
     echo "Server $i: ${servers[i]}"
@@ -207,58 +158,38 @@ done
 ```
 
 ```text
+Checking web1.example.com
+Checking web2.example.com
+Checking db1.example.com
 Server 0: web1.example.com
 Server 1: web2.example.com
 Server 2: db1.example.com
 ```
 
-The Bash Loops chapter covers `for` loops in more detail.
-
 ## Reading lines into an array with mapfile
 
 `mapfile` reads lines from a file or from a command into an array, one line per element. The `-t` option removes the newline at the end of each line. `mapfile` needs Bash 4 or newer, and `readarray` is another name for the same command.
 
-Create a file called `servers.txt` with one server per line:
-
-```text
-web1.example.com
-web2.example.com
-db1.example.com
-```
-
-Then save this as `read-servers.sh`:
+Below, the first `mapfile` reads a file `servers.txt` that holds the three server names from above, one per line. The second one reads the output of a command with `< <(command)`, which the Bash Loops chapter explains.
 
 ```bash
-#!/bin/bash
-
 mapfile -t servers < servers.txt
+echo "Found ${#servers[@]} servers, the first one is ${servers[0]}"
 
-echo "Found ${#servers[@]} servers"
-echo "The first one is ${servers[0]}"
-```
-
-```text
-Found 3 servers
-The first one is web1.example.com
-```
-
-To read the output of a command, use `< <(command)`. The Bash Loops chapter explains this syntax.
-
-```bash
-mapfile -t users < <(cut -d: -f1 /etc/passwd | tail -n 2)
+mapfile -t users < <(cut -d: -f1 /etc/passwd | head -n 3)
 printf 'User: %s\n' "${users[@]}"
 ```
 
 ```text
-User: ubuntu
-User: alex
+Found 3 servers, the first one is web1.example.com
+User: root
+User: daemon
+User: bin
 ```
 
 ## Associative arrays
 
-An associative array uses text keys instead of numbers, like a dictionary or a map in other languages. You must create it with `declare -A` first. Associative arrays need Bash 4 or newer.
-
-Save this as `ports.sh`:
+An associative array uses text keys instead of numbers, like a dictionary or a map in other languages. You must create it with `declare -A` first. Associative arrays need Bash 4 or newer. Save this as `ports.sh`:
 
 ```bash
 #!/bin/bash
@@ -277,6 +208,9 @@ echo "Number of services: ${#ports[@]}"
 for service in "${!ports[@]}"; do
     echo "$service -> ${ports[$service]}"
 done
+
+[[ -v ports[ssh] ]] && echo "ssh is in the list"
+[[ -v ports[ftp] ]] || echo "ftp is not in the list"
 ```
 
 ```text
@@ -286,24 +220,13 @@ postgres -> 5432
 ssh -> 22
 https -> 443
 http -> 80
-```
-
-`"${!ports[@]}"` gives the keys and `"${ports[@]}"` gives the values. Bash does not keep the keys in the order you added them, so do not rely on the order.
-
-To check if a key exists, use `-v`:
-
-```bash
-declare -A ports=([ssh]=22)
-[[ -v ports[ssh] ]] && echo "ssh is in the list"
-[[ -v ports[ftp] ]] || echo "ftp is not in the list"
-```
-
-```text
 ssh is in the list
 ftp is not in the list
 ```
 
-If you forget `declare -A`, Bash creates a normal indexed array. Text keys then count as index `0`, so every assignment overwrites the same element:
+`"${!ports[@]}"` gives the keys and `"${ports[@]}"` gives the values. Bash does not keep the keys in the order you added them, so do not rely on the order. To check if a key exists, use `[[ -v ports[key] ]]`, as in the last two lines.
+
+If you forget `declare -A`, Bash creates a normal indexed array. Text keys then count as index `0`, so every assignment overwrites the same element. `declare -p` prints a variable with its type and value, which helps when an array does not behave as you expect:
 
 **Incorrect:**
 
@@ -316,8 +239,6 @@ declare -p colors
 ```text
 declare -a colors=([0]="2")
 ```
-
-`declare -p` prints a variable with its type and value, which is useful when an array does not behave as you expect.
 
 ## Summary
 
