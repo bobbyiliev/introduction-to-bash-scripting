@@ -1,83 +1,223 @@
-# Debugging, testing and shortcuts
+# Debugging and Testing
 
-In order to debug your bash scripts, you can use `-x` when executing your scripts:
+When a script does not do what you expect, you need to see what Bash actually runs. This chapter shows how to trace a script line by line, check it for syntax errors, find common bugs with ShellCheck, and write small tests for it.
+
+## Trace a script with `bash -x`
+
+Save this as `greet.sh`:
 
 ```bash
-bash -x ./your_script.sh
+#!/bin/bash
+
+name="${1:-World}"
+hour=$(date +%H)
+
+if [[ "$hour" -lt 12 ]]; then
+    greeting="Good morning"
+else
+    greeting="Hello"
+fi
+
+echo "$greeting, $name"
 ```
 
-Or you can add `set -x` before the specific line that you want to debug, `set -x` enables a mode of the shell where all executed commands are printed to the terminal.
+Run it with `bash -x`, and Bash prints each command before it runs it, with the variables already expanded:
 
-Another way to test your scripts is to use this fantastic tool here:
-
-[https://www.shellcheck.net/](https://www.shellcheck.net/)
-
-Just copy and paste your code into the textbox, and the tool will give you some suggestions on how you can improve your script.
-
-You can also run the tool directly in your terminal:
-
-[https://github.com/koalaman/shellcheck](https://github.com/koalaman/shellcheck)
-
-If you like the tool, make sure to star it on GitHub and contribute!
-
-As a SysAdmin/DevOps, I spend a lot of my day in the terminal. Here are my favorite shortcuts that help me do tasks quicker while writing Bash scripts or just while working in the terminal.
-
-The below two are particularly useful if you have a very long command.
-
-* Delete everything from the cursor to the end of the line:
-
-```
-Ctrl + k
+```bash
+bash -x greet.sh Alex
 ```
 
-* Delete everything from the cursor to the start of the line:
-
-```
-Ctrl + u
-```
-
-* Delete one word backward from cursor:
-
-```
-Ctrl + w
+```text
++ name=Alex
+++ date +%H
++ hour=12
++ [[ 12 -lt 12 ]]
++ greeting=Hello
++ echo 'Hello, Alex'
+Hello, Alex
 ```
 
-* Search your history backward. This is probably the one that I use the most. It is really handy and speeds up my work-flow a lot:
+Lines that start with `+` are the trace. `++` means the command ran inside `$(...)`. Here you can see that `hour` is `12`, so the test `12 -lt 12` is false and the script says `Hello`.
 
-```
-Ctrl + r
-```
+## Trace only part of a script with `set -x`
 
-* Clear the screen, I use this instead of typing the `clear` command:
+In a long script, tracing everything is too much. Put `set -x` before the part you want to see and `set +x` after it.
 
-```
-Ctrl + l
-```
+Save this as `sizes.sh`:
 
-* Stops the output to the screen:
+```bash
+#!/bin/bash
 
-```
-Ctrl + s
-```
+echo "Checking disk usage"
 
-* Enable the output to the screen in case that previously stopped by `Ctrl + s`:
+set -x
+dir="/var/log"
+size=$(du -sh "$dir" 2>/dev/null | cut -f1)
+set +x
 
-```
-Ctrl + q
+echo "$dir uses $size"
 ```
 
-* Terminate the current command
-
-```
-Ctrl + c
-```
-
-* Throw the current command to background:
-
-```
-Ctrl + z
+```text
+Checking disk usage
++ dir=/var/log
+++ du -sh /var/log
+++ cut -f1
++ size=356K
++ set +x
+/var/log uses 356K
 ```
 
-I use those regularly every day, and it saves me a lot of time.
+The trace goes to stderr, so it does not mix with the normal output of the script.
 
-If you think that I've missed any feel free to join the discussion on [the DigitalOcean community forum](https://www.digitalocean.com/community/questions/what-are-your-favorite-bash-shortcuts)!
+## Add line numbers to the trace
+
+The `+` at the start of each trace line comes from the `PS4` variable. Set it to show the file name and line number, and you know exactly where each command is:
+
+```bash
+PS4='+ ${BASH_SOURCE}:${LINENO}: ' bash -x greet.sh Alex
+```
+
+```text
++ greet.sh:3: name=Alex
+++ greet.sh:4: date +%H
++ greet.sh:4: hour=12
++ greet.sh:6: [[ 12 -lt 12 ]]
++ greet.sh:9: greeting=Hello
++ greet.sh:12: echo 'Hello, Alex'
+Hello, Alex
+```
+
+Use single quotes, so the variables expand for each line of the trace and not once when you set `PS4`. You can also put the `PS4=...` line at the top of a script, before `set -x`.
+
+## Check the syntax with `bash -n`
+
+`bash -n` reads the script and reports syntax errors without running any command. Save this as `broken.sh`. The `done` at the end of the loop is missing:
+
+**Incorrect:**
+
+```bash
+#!/bin/bash
+
+for file in *.log; do
+    echo "Found $file"
+```
+
+```bash
+bash -n broken.sh
+```
+
+```text
+broken.sh: line 5: syntax error: unexpected end of file from `for' command on line 3
+```
+
+If the syntax is correct, `bash -n` prints nothing and returns `0`. It does not find mistakes in logic, such as a wrong variable name. For those, use ShellCheck.
+
+## Find bugs with ShellCheck
+
+[ShellCheck](https://www.shellcheck.net/) reads a script and warns you about common mistakes: missing quotes, wrong tests, commands that do not do what they seem to do. It is the most useful tool for anyone who writes Bash. Install it with your package manager:
+
+```bash
+sudo apt install shellcheck     # Ubuntu and Debian
+sudo dnf install ShellCheck     # Fedora and RHEL
+brew install shellcheck         # macOS
+```
+
+Save this as `clean_backups.sh`. It has a dangerous bug:
+
+**Incorrect:**
+
+```bash
+#!/bin/bash
+
+backup_dir=$1
+rm -rf $backup_dir/*
+```
+
+```bash
+shellcheck clean_backups.sh
+```
+
+```text
+In clean_backups.sh line 4:
+rm -rf $backup_dir/*
+       ^-----------^ SC2115 (warning): Use "${var:?}" to ensure this never expands to /* .
+       ^---------^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+rm -rf "$backup_dir"/*
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2115 -- Use "${var:?}" to ensure this nev...
+  https://www.shellcheck.net/wiki/SC2086 -- Double quote to prevent globbing ...
+```
+
+If you run this script without an argument, `$backup_dir` is empty and the command becomes `rm -rf /*`. ShellCheck finds both problems. Each warning has a code like `SC2086`, and the wiki page for each code explains the problem and the fix. Here is the fixed script. `${backup_dir:?}` stops the script with an error when the variable is empty:
+
+```bash
+#!/bin/bash
+
+backup_dir="$1"
+rm -rf "${backup_dir:?}"/*
+```
+
+```bash
+bash clean_backups.sh
+```
+
+```text
+clean_backups.sh: line 4: backup_dir: parameter null or not set
+```
+
+If you cannot install anything, paste your script into the editor on [shellcheck.net](https://www.shellcheck.net/). Most code editors also have a ShellCheck extension that shows the warnings while you type. The ShellCheck source code and documentation are on [GitHub](https://github.com/koalaman/shellcheck).
+
+## Test scripts with Bats
+
+For scripts that you change often, automated tests help you catch bugs before your users do. [Bats](https://github.com/bats-core/bats-core) (Bash Automated Testing System) lets you write tests in Bash. Install it with `sudo apt install bats` or `brew install bats-core`.
+
+Save a small script as `hello.sh`:
+
+```bash
+#!/bin/bash
+
+echo "Hello, ${1:-World}"
+```
+
+Then save the tests as `hello.bats`. The `run` command runs the script and stores its exit code in `$status` and its output in `$output`:
+
+```bash
+#!/usr/bin/env bats
+
+@test "greets the world by default" {
+    run bash hello.sh
+    [ "$status" -eq 0 ]
+    [ "$output" = "Hello, World" ]
+}
+
+@test "greets a name" {
+    run bash hello.sh Alex
+    [ "$output" = "Hello, Alex" ]
+}
+```
+
+```bash
+bats hello.bats
+```
+
+```text
+1..2
+ok 1 greets the world by default
+ok 2 greets a name
+```
+
+Each `@test` block passes if all of its commands succeed. The [Bats documentation](https://bats-core.readthedocs.io/) shows how to set up and clean up test files and how to run tests in CI.
+
+## Summary
+
+- `bash -x script.sh` traces every command, and `set -x` / `set +x` trace one part of a script.
+- `PS4='+ ${BASH_SOURCE}:${LINENO}: '` adds the file name and line number to the trace.
+- `bash -n script.sh` checks the syntax without running the script.
+- Run `shellcheck` on every script you write, and fix what it reports.
+- Use Bats when a script is important enough to need tests.
+
+In the next chapter, you will turn your commands and scripts into custom commands that you can run from anywhere.

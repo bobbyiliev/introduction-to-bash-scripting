@@ -1,16 +1,10 @@
-# Creating custom bash commands
+# Creating Custom Bash Commands
 
-As a developer or system administrator, you might have to spend a lot of time in your terminal. I always try to look for ways to optimize any repetitive tasks.
+If you work in the terminal every day, you type some long commands again and again. You can turn them into short custom commands of your own. Bash gives you three ways to do that: aliases, functions and scripts in your `PATH`.
 
-One way to do that is to either write short bash scripts or create custom commands also known as aliases. For example, rather than typing a really long command every time you could just create a shortcut for it.
+## Aliases
 
-## Example
-
-Let's start with the following scenario, as a system admin, you might have to check the connections to your web server quite often, so I will use the `ss` command as an example.
-
-What I would usually do when I access a server that is having issues with the connections to port 80 or 443 is to check if there are any services listening on those ports and the number of connections to the ports.
-
-The following `ss` command would show us how many TCP connections on port 80 and 443 we currently have:
+An alias is a short name for a longer command. As an example, a system administrator might often check how many connections a web server has on ports 80 and 443. This `ss` command counts them:
 
 ```bash
 ss -plant | grep '80\|443' | grep -v LISTEN | wc -l
@@ -18,69 +12,127 @@ ss -plant | grep '80\|443' | grep -v LISTEN | wc -l
 
 >{notice} `ss` comes with the `iproute2` package, which is installed by default on most modern Linux distributions. It replaces the older `netstat` command from `net-tools`, which is no longer installed by default on Ubuntu or Debian.
 
-This is quite a lengthy command so typing it every time might be time-consuming in the long run especially when you want to get that information quickly.
-
-To avoid that, we can create an alias, so rather than typing the whole command, we could just type a short command instead. For example, lets say that we wanted to be able to type `conn` (short for connections) and get the same information. All we need to do in this case is to run the following command:
+Typing that every time is slow. Create an alias called `conn` (short for connections) instead:
 
 ```bash
 alias conn="ss -plant | grep '80\|443' | grep -v LISTEN | wc -l"
 ```
 
-That way we are creating an alias called `conn` which would essentially be a 'shortcut' for our long `ss` command. Now if you run just `conn`:
+Now `conn` runs the whole command. You can also add a message before the number:
+
+```bash
+alias conn="echo 'Total connections on port 80 and 443:' ; ss -plant | grep '80\|443' | grep -v LISTEN | wc -l"
+```
 
 ```bash
 conn
 ```
 
-You would get the same output as the long `ss` command.
-You can get even more creative and add some info messages like this one here:
-
-```bash
-alias conn="echo 'Total connections on port 80 and 443:' ; ss -plant | grep '80\|443' | grep -v LISTEN | wc -l"
-```
-
-Now if you run `conn` you would get the following output:
-
-```bash
+```text
 Total connections on port 80 and 443:
-12
+6
 ```
-Now if you log out and log back in, your alias would be lost. In the next step you will see how to make this persistent.
 
-## Making the change persistent
+## Making aliases permanent
 
-In order to make the change persistent, we need to add the `alias` command in our shell profile file. 
-
-By default on Ubuntu this would be the `~/.bashrc` file, for other operating systems this might be the `~/.bash_profile`. With your favorite text editor open the file:
+An alias that you type in the terminal is lost when you close it. To keep it, add the `alias` line to your shell startup file. On Ubuntu and most Linux systems, that is `~/.bashrc`:
 
 ```bash
 nano ~/.bashrc
 ```
 
-Go to the bottom and add the following:
+Add the alias at the end of the file, save it and exit. New terminals load the file automatically. To load it in the terminal that is already open, run `source ~/.bashrc`.
+
+>{notice} On macOS, the default shell is zsh, which reads `~/.zshrc` instead. The same `alias` lines work there.
+
+To list all aliases in your current shell, run `alias` with no arguments. To see what one name does, use `type`:
 
 ```bash
-alias conn="echo 'Total connections on port 80 and 443:' ; ss -plant | grep '80\|443' | grep -v LISTEN | wc -l"
+type conn
 ```
 
-Save and then exit.
+```text
+conn is aliased to `echo 'Total connections on port 80 and 443:' ; ss -plant | grep '80\|443' | grep -v LISTEN | wc -l'
+```
 
-That way now even if you log out and log back in again your change would be persisted and you would be able to run your custom bash command.
+This helps when a command behaves in a way you do not expect: it may be an alias. To run the original command once, put a backslash in front of it, for example `\ls`. To remove an alias from the current shell, use `unalias conn`.
 
-## Listing all of the available aliases
+## Functions instead of aliases
 
-To list all of the available aliases for your current shell, you have to just run the following command:
+An alias only replaces text at the start of a command. It cannot use arguments in the middle of the command, and it cannot have more than one step with logic. For that, use a function. This one creates a directory and moves into it:
 
 ```bash
-alias
+mkcd() {
+    mkdir -p "$1" && cd "$1" || return
+}
 ```
 
-This would be handy in case that you are seeing some weird behavior with some commands.
+Add it to `~/.bashrc` the same way as an alias, then run `source ~/.bashrc`:
 
-## Conclusion
+```bash
+mkcd projects/demo
+pwd
+```
 
-This is one way of creating custom bash commands or bash aliases.
+```text
+/home/alex/projects/demo
+```
 
-Of course, you could actually write a bash script and add the script inside your `/usr/bin` folder, but this would not work if you don't have root or sudo access, whereas with aliases you can do it without the need of root access.
+A good rule: use an alias for a short command with fixed options, and a function as soon as you need arguments, `if` statements or more than one line. A function in `~/.bashrc` runs in your current shell, so it can change the directory or set variables, which a script cannot do.
+
+## Your own scripts as commands
+
+For anything longer, write a script and put it in a directory that is in your `PATH`. Then you can run it by name from anywhere, like any other command. The usual place for your own commands is `~/.local/bin`, and you do not need `sudo` for it. Create the directory first:
+
+```bash
+mkdir -p ~/.local/bin
+```
+
+Then save this as `~/.local/bin/connections` (no `.sh` extension, so it looks like a normal command):
+
+```bash
+#!/bin/bash
+#
+# connections: count open TCP connections to a local port.
+
+port="${1:-443}"
+count=$(ss -Htn state established "( sport = :$port )" | wc -l)
+echo "Open connections on port $port: $count"
+```
+
+Make it executable:
+
+```bash
+chmod +x ~/.local/bin/connections
+```
+
+On Ubuntu and Debian, the default `~/.profile` adds `~/.local/bin` to your `PATH` if the directory exists when you log in. After you create the directory for the first time, log out and back in, or run `source ~/.profile`. Now the script works from any directory:
+
+```bash
+connections
+connections 22
+```
+
+```text
+Open connections on port 443: 6
+Open connections on port 22: 0
+```
+
+On other systems, check with `echo "$PATH"`. If `~/.local/bin` is missing, add this line to `~/.bashrc`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Use `command -v connections` to see which file runs when you type a command name. To share a command with all users on a server, put it in `/usr/local/bin` instead, which needs `sudo`.
+
+## Summary
+
+- Use an alias for a short command with fixed options.
+- Use a function when you need arguments or more than one step.
+- Use a script in `~/.local/bin` for anything longer.
+- Put aliases and functions in `~/.bashrc`, and reload it with `source ~/.bashrc`.
+
+In the next chapter, you will put everything together and write a complete script from start to finish.
 
 >{notice} This was initially posted on [DevDojo.com](https://devdojo.com/bobbyiliev/how-to-create-custom-bash-commands)
