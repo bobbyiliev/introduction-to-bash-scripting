@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #0c0c0d; }
+  svg { display: block; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .sans { font-family: 'Inter', sans-serif; }
+</style>
+</head>
+<body>
+<svg width="1654" height="2339" viewBox="0 0 1654 2339" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="dots" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.2" fill="#1c1c1e"/>
+    </pattern>
+    <radialGradient id="glow" cx="30%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#17171a"/>
+      <stop offset="1" stop-color="#0c0c0d"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1654" height="2339" fill="url(#glow)"/>
+  <rect width="1654" height="2339" fill="url(#dots)"/>
+
+  <!-- construction lines -->
+  <g stroke="#232326" stroke-width="2" stroke-dasharray="10 12" fill="none">
+    <line x1="0" y1="330" x2="1654" y2="330"/>
+    <line x1="0" y1="2010" x2="1654" y2="2010"/>
+    <line x1="96" y1="0" x2="96" y2="2339"/>
+    <line x1="1558" y1="0" x2="1558" y2="2339"/>
+  </g>
+  <g stroke="#2e2e31" stroke-width="2.5" fill="none">
+    <path d="M86 330h20M96 320v20"/>
+    <path d="M1548 330h20M1558 320v20"/>
+    <path d="M86 2010h20M96 2000v20"/>
+    <path d="M1548 2010h20M1558 2000v20"/>
+  </g>
+
+  <!-- terminal window -->
+  <g stroke="#2c2c30" stroke-width="3" fill="none" transform="rotate(-4 830 700)">
+    <rect x="300" y="420" width="1180" height="640" rx="26"/>
+    <line x1="300" y1="500" x2="1480" y2="500"/>
+    <circle cx="350" cy="460" r="13"/>
+    <circle cx="395" cy="460" r="13"/>
+    <circle cx="440" cy="460" r="13"/>
+    <rect x="1300" y="445" width="140" height="30" rx="8"/>
+  </g>
+  <g class="mono" font-size="34" fill="#252528" transform="rotate(-4 830 700)">
+    <text x="345" y="575">#!/bin/bash</text>
+    <text x="345" y="630">set -euo pipefail</text>
+    <text x="345" y="740">for server in "${servers[@]}"; do</text>
+    <text x="345" y="795">&#160;&#160;&#160;&#160;ssh "$server" uptime</text>
+    <text x="345" y="850">done</text>
+    <text x="345" y="960">$ ./check.sh</text>
+  </g>
+
+  <!-- a pipeline: commands joined by pipes -->
+  <g fill="none" stroke="#3a3a3f" stroke-width="4">
+    <rect x="150" y="1720" width="250" height="110" rx="14"/>
+    <rect x="490" y="1720" width="250" height="110" rx="14"/>
+    <rect x="830" y="1720" width="250" height="110" rx="14"/>
+    <rect x="1170" y="1720" width="300" height="110" rx="14"/>
+  </g>
+  <g class="mono" font-size="34" fill="#2f2f33" text-anchor="middle">
+    <text x="275" y="1787">cat log</text>
+    <text x="615" y="1787">grep 404</text>
+    <text x="955" y="1787">sort</text>
+    <text x="1320" y="1787">uniq -c</text>
+  </g>
+  <g class="mono" font-size="56" fill="#3a3a3f" text-anchor="middle">
+    <text x="445" y="1793">|</text>
+    <text x="785" y="1793">|</text>
+  </g>
+  <text class="mono" x="1125" y="1793" font-size="56" fill="#5fd068" opacity="0.8" text-anchor="middle">|</text>
+
+  <!-- label -->
+  <text class="mono" x="120" y="196" font-size="46" font-weight="500" fill="#5fd068" letter-spacing="7">&gt;_ OPEN-SOURCE EBOOK</text>
+
+  <!-- title -->
+  <g class="sans" font-weight="700" letter-spacing="-3" word-spacing="14">
+    <text x="112" y="1010" font-size="132" fill="#f2efe8">Introduction to</text>
+    <text x="102" y="1235" font-size="200" fill="#5fd068">Bash Scripting</text>
+  </g>
+
+  <!-- subtitle -->
+  <g class="sans" font-weight="300" font-size="72" fill="#c9c6bf">
+    <text x="118" y="1410">Automate your work</text>
+    <text x="118" y="1500">from the command line</text>
+  </g>
+
+  <!-- footer -->
+  <rect x="120" y="2070" width="1414" height="6" fill="#5fd068"/>
+  <text class="mono" x="120" y="2190" font-size="50" fill="#a9a6a0" letter-spacing="2">Bobby Iliev · 2026 edition</text>
+</svg>
+</body>
+</html>
