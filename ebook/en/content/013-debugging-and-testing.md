@@ -210,7 +210,7 @@ ok 1 greets the world by default
 ok 2 greets a name
 ```
 
-Each `@test` block passes if all of its commands succeed. The [Bats documentation](https://bats-core.readthedocs.io/) shows how to set up and clean up test files and how to run tests in CI.
+Each `@test` block passes if all of its commands succeed. This is only a first look. The Testing and CI chapter in part 2 covers Bats in depth: testing single functions, temporary files, fake commands, and running the tests on every push with GitHub Actions.
 
 ## Summary
 
@@ -218,6 +218,6 @@ Each `@test` block passes if all of its commands succeed. The [Bats documentatio
 - `PS4='+ ${BASH_SOURCE}:${LINENO}: '` adds the file name and line number to the trace.
 - `bash -n script.sh` checks the syntax without running the script.
 - Run `shellcheck` on every script you write, and fix what it reports.
-- Use Bats when a script is important enough to need tests.
+- Use Bats when a script is important enough to need tests. Part 2 has a full chapter on it.
 
 In the next chapter, you will turn your commands and scripts into custom commands that you can run from anywhere.

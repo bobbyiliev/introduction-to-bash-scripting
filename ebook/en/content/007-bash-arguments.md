@@ -190,4 +190,4 @@ Options like `-v` or `-o file` need more work than positional arguments. The "Wr
 * `shift` drops the first argument.
 * Check `$#`, print a usage message to standard error with `>&2` and `exit 1` when the arguments are wrong.
 
-In the next chapter you learn how to store lists of values in arrays.
+In the next chapter you learn how to send the output of your scripts to files and other commands with redirection.

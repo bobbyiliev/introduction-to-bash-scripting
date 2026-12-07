@@ -200,7 +200,7 @@ Do you want to continue? [y/n] maybe
 Please answer yes or no.
 ```
 
-You will use `case` again in the Creating an Interactive Menu chapter.
+You will use `case` again in the Writing Your First Bash Script chapter, to build a small menu.
 
 ## Short-circuit with && and ||
 
