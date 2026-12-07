@@ -30,7 +30,6 @@ Bash reads a script from top to bottom, so you must define a function before you
 #!/bin/bash
 
 greet
-
 greet() {
     echo "Hello"
 }
@@ -44,7 +43,7 @@ You may also see functions written with the `function` keyword, as in `function 
 
 ## Function arguments
 
-You pass arguments to a function the same way you pass them to a script: after the name, separated by spaces. Inside the function, `$1`, `$2` and so on hold the arguments, and `$#` holds their number:
+You pass arguments to a function the same way you pass them to a script: after the name, separated by spaces. Inside the function, `$1`, `$2` and so on hold the arguments, `$#` holds their number, and `"$@"` (with the double quotes) is the list of all of them:
 
 ```bash
 #!/bin/bash
@@ -53,37 +52,27 @@ greet() {
     echo "Hello, $1. You passed $# argument(s)."
 }
 
-greet "Alex Doe"
-greet Alex Doe
-```
-
-```text
-Hello, Alex Doe. You passed 1 argument(s).
-Hello, Alex. You passed 2 argument(s).
-```
-
-As with scripts, quotes decide what one argument is. `"Alex Doe"` is one argument, while `Alex Doe` without quotes is two.
-
-To loop over all arguments, use `"$@"` with double quotes:
-
-```bash
-#!/bin/bash
-
 backup_files() {
     for file in "$@"; do
         echo "Backing up $file"
     done
 }
 
+greet "Alex Doe"
+greet Alex Doe
 backup_files "notes.txt" "annual report.pdf"
 ```
 
 ```text
+Hello, Alex Doe. You passed 1 argument(s).
+Hello, Alex. You passed 2 argument(s).
 Backing up notes.txt
 Backing up annual report.pdf
 ```
 
-Inside a function, `$1` and `"$@"` are the arguments of the function, not of the script. If a function needs the script's arguments, pass them on when you call it. Many scripts put their main code in a function called `main` and call it on the last line:
+As with scripts, quotes decide what one argument is. `"Alex Doe"` is one argument, while `Alex Doe` without quotes is two.
+
+Inside a function, `$1` and `"$@"` are the arguments of the function, not of the script. If a function needs the script's arguments, pass them on when you call it. Many scripts put their main code in a function called `main` and call it on the last line. Save this as `main.sh` and run it with `bash main.sh one two`:
 
 ```bash
 #!/bin/bash
@@ -95,19 +84,13 @@ main() {
 main "$@"
 ```
 
-```bash
-bash main.sh one two
-```
-
 ```text
 The script got 2 argument(s): one two
 ```
 
 ## Local variables
 
-By default, every variable in Bash is global: a function can read and change any variable in the script, and a variable it creates stays after the function ends. This can cause bugs that are hard to find.
-
-This script should print three rows, each followed by a line:
+By default, every variable in Bash is global: a function can read and change any variable in the script, and a variable it creates stays after the function ends. This can cause bugs that are hard to find. This script should print three rows, each followed by a line:
 
 **Incorrect:**
 
@@ -134,24 +117,7 @@ Row 1
 
 It prints only one row. The main loop and the function both use a variable called `i`. After the first call, the function has set `i` to `10`, so the main loop stops.
 
-Declare the variable with `local` inside the function. A local variable exists only while the function runs and does not change a variable with the same name outside:
-
-```bash
-#!/bin/bash
-
-print_line() {
-    local i
-    for (( i = 0; i < 10; i++ )); do
-        printf '-'
-    done
-    printf '\n'
-}
-
-for (( i = 1; i <= 3; i++ )); do
-    echo "Row $i"
-    print_line
-done
-```
+Declare the variable with `local` inside the function. A local variable exists only while the function runs and does not change a variable with the same name outside. Add `local i` as the first line of `print_line`, and the script prints all three rows:
 
 ```text
 Row 1
@@ -168,19 +134,13 @@ Make it a habit to declare every variable in a function with `local`, for exampl
 
 A Bash function can send back two kinds of results: an exit status and output.
 
-### Exit status with return
-
-`return` ends the function and sets its exit status, a number from `0` to `255`. As with commands, `0` means success and anything else means failure. That means you can use the function directly in an `if` statement:
+`return` ends the function and sets its exit status, a number from `0` to `255`. As with commands, `0` means success and anything else means failure. Without `return`, a function returns the exit status of its last command. That means you can use a function directly in an `if` statement:
 
 ```bash
 #!/bin/bash
 
 user_exists() {
-    local user=$1
-    if grep -q "^${user}:" /etc/passwd; then
-        return 0
-    fi
-    return 1
+    grep -q "^${1}:" /etc/passwd
 }
 
 for user in alex sam; do
@@ -197,42 +157,19 @@ alex exists
 sam does not exist
 ```
 
-Without `return`, a function returns the exit status of its last command. This shorter version works the same way:
-
-```bash
-user_exists() {
-    grep -q "^${1}:" /etc/passwd
-}
-```
-
 `return` only accepts a number. It cannot return text, and numbers above `255` wrap around (`return 300` gives `44`).
 
-### Output with echo or printf
-
-To get a value such as a string or a result of a calculation, print it with `echo` or `printf` and capture the output with `$(...)`:
+To get a value such as a string or the result of a calculation, print it with `echo` or `printf` and capture the output with `$(...)`. You can use both at once: print the value, and return a non-zero status when something goes wrong. Send messages for the user to standard error with `>&2`, so that they do not end up in the captured value:
 
 ```bash
 #!/bin/bash
 
 add() {
-    local a=$1
-    local b=$2
-    echo $(( a + b ))
+    echo $(( $1 + $2 ))
 }
 
-result=$(add 2 3)
-echo "2 + 3 = $result"
-```
-
-```text
-2 + 3 = 5
-```
-
-You can use both at once: print the value, and return a non-zero status when something goes wrong. Send messages for the user to standard error with `>&2`, so that they do not end up in the captured value:
-
-```bash
-#!/bin/bash
-
+# Print the extension of a file name, without the dot.
+# Returns 1 if the file name has no extension.
 get_extension() {
     local file=$1
     if [[ $file != *.* ]]; then
@@ -241,6 +178,8 @@ get_extension() {
     fi
     echo "${file##*.}"
 }
+
+echo "2 + 3 = $(add 2 3)"
 
 ext=$(get_extension "photo.jpg")
 echo "Extension: $ext"
@@ -251,31 +190,13 @@ fi
 ```
 
 ```text
+2 + 3 = 5
 Extension: jpg
 Warning: Makefile has no extension
 Could not get the extension
 ```
 
-The exit codes of a whole script are covered in the next chapter, Writing Safer Scripts.
-
-## Documenting functions
-
-A short comment above a function helps the next person who reads your script. Say what the function does, what arguments it takes and what it prints or returns:
-
-```bash
-# Print the extension of a file name.
-# Arguments:
-#   $1: the file name
-# Outputs:
-#   the extension, without the dot
-# Returns:
-#   0 on success, 1 if the file name has no extension
-get_extension() {
-    local file=$1
-    [[ $file == *.* ]] || return 1
-    echo "${file##*.}"
-}
-```
+The comment above `get_extension` is a good habit: say what a function does, what arguments it takes and what it prints or returns, so the next person who reads your script does not have to work it out.
 
 ## A function library with source
 
@@ -333,14 +254,4 @@ abc is not a number
 /home/alex/project/report.sh: line 13: to_lower: command not found
 ```
 
-The script also keeps running after the first error and prints wrong results. The next chapter shows how to make a script stop at the first error.
-
-## Summary
-
-- Define a function with `name() { ... }` before you call it, and call it by its name without parentheses.
-- Inside a function, `$1`, `$2` and `"$@"` are the function's arguments.
-- Declare the variables in a function with `local`.
-- Use `return` for success or failure, and `echo` or `printf` with `$(...)` to return a value.
-- Put shared functions in a file and load it with `source`.
-
-In the next chapter, you will learn how to make your scripts stop on errors, clean up after themselves and handle options.
+The script also keeps running after the first error and prints wrong results. The next chapter, Writing Safer Scripts, shows how to make a script stop on errors, clean up after itself and handle options.
