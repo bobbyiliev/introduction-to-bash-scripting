@@ -3,27 +3,90 @@ name: Build eBooks
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+  # Releases are cut by hand: Actions > Build eBooks > Run workflow
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# Builds for the same branch run one after the other, so two merges in a row
+# do not both try to push the generated files at the same time.
+concurrency:
+  group: ebook-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      new-tag: ${{ steps.tag.outputs.new_tag }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build eBooks with Ibis Next
         uses: bobbyiliev/ibis-build-action@v2.0.0
         with:
           ibis_path: "./ebook/en"
-          ibis_branch: "main"
-          email: "bobby@bobbyiliev.com"
-          commit_message: "📚 Updated eBook files"
           php_version: "8.2"
           formats: "pdf,pdf-dark,epub,sample,sample-dark"
-          skip_push: "false"
+          skip_push: "true"
+
+      - name: Commit the eBook files
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config --local user.email "bobby@bobbyiliev.com"
+          git config --local user.name "Bobby Iliev"
+          git add ebook/en/export/
+          git commit -m "📚 Updated eBook files" || exit 0
+          git pull --rebase --strategy-option=theirs origin main
+          git push
+
+      - name: Create version tag (manual runs on main only)
+        id: tag
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: anothrNick/github-tag-action@1.75.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WITH_V: false
+          DEFAULT_BUMP: minor
+
+      - name: Upload eBook files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ebooks-${{ github.sha }}
+          path: ebook/en/export/
+          retention-days: 30
+
+  release:
+    needs: build
+    if: needs.build.outputs.new-tag != '' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.new-tag }}
+          name: "Introduction to Bash Scripting v${{ needs.build.outputs.new-tag }}"
+          body: |
+            Download the eBook:
+
+            - `introduction-to-bash-scripting-light.pdf`: PDF, light theme
+            - `introduction-to-bash-scripting-dark.pdf`: PDF, dark theme
+            - `introduction-to-bash-scripting.epub`: EPUB for e-readers
+            - `sample-introduction-to-bash-scripting-light.pdf` and `sample-introduction-to-bash-scripting-dark.pdf`: a few sample pages
+          files: |
+            ebook/en/export/introduction-to-bash-scripting-light.pdf
+            ebook/en/export/introduction-to-bash-scripting-dark.pdf
+            ebook/en/export/introduction-to-bash-scripting.epub
+            ebook/en/export/sample-introduction-to-bash-scripting-light.pdf
+            ebook/en/export/sample-introduction-to-bash-scripting-dark.pdf
