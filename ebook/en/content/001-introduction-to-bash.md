@@ -1,11 +1,37 @@
-# Introduction to Bash scripting
+# Introduction to Bash Scripting
 
-Welcome to this Bash basics training guide! In this **bash crash course**, you will learn the **Bash basics** so you could start writing your own Bash scripts and automate your daily tasks.
+This book teaches you the basics of Bash scripting, so you can write your own scripts and automate the tasks you repeat every day.
 
-Bash is a Unix shell and command language. It is widely available on various operating systems, and it is also the default command interpreter on most Linux systems.
+## What Bash is
 
-Bash stands for Bourne-Again SHell. As with other shells, you can use Bash interactively directly in your terminal, and also, you can use Bash like any other programming language to write scripts. This book will help you learn the basics of Bash scripting including Bash Variables, User Input, Comments, Arguments, Arrays, Conditional Expressions, Conditionals, Loops, Functions, Debugging, and testing.
+Bash is a Unix shell and command language. The name stands for Bourne-Again SHell. You can use it in two ways:
 
-Bash scripts are great for automating repetitive workloads and can help you save time considerably. For example, imagine working with a group of five developers on a project that requires a tedious environment setup. In order for the program to work correctly, each developer has to manually set up the environment. That's the same and very long task (setting up the environment) repeated five times at least. This is where you and Bash scripts come to the rescue! So instead, you create a simple text file containing all the necessary instructions and share it with your teammates. And now, all they have to do is execute the Bash script and everything will be created for them.
+* Interactively: you type commands in a terminal and Bash runs them one by one.
+* As a scripting language: you save commands in a file and run the whole file as a program.
 
-In order to write Bash scripts, you just need a UNIX terminal and a text editor like Sublime Text, VS Code, or a terminal-based editor like vim or nano.
+Bash is the default shell on most Linux systems. The current version is Bash 5.3.
+
+## Where Bash runs
+
+* **Linux**: Bash is installed on almost every distribution, including Ubuntu, Debian, Fedora and Arch Linux.
+* **macOS**: The default shell is zsh, but Bash is still installed as `/bin/bash`. That copy is Bash 3.2 from 2007, and some features in this book need Bash 4 or newer. The next chapter shows how to install a current version.
+* **Windows**: Use the [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/en-us/windows/wsl/install). It runs a real Linux system, such as Ubuntu, with a current Bash.
+
+## What scripts are good for
+
+A Bash script is a text file with a list of commands. Scripts are good for jobs that you would otherwise do by hand again and again: installing packages, creating users, taking backups, checking servers or cleaning up old files.
+
+For example, say your team has five developers, and each one needs to install the same tools and set the same configuration before they can work on a project. Instead of five people following a long setup guide, you write the steps once in a script. Each developer runs the script, and they all end up with the same setup.
+
+## What this book covers
+
+The first part of the book covers the building blocks: variables, user input, comments, arguments, arrays, conditions, loops and functions. Then you learn how to write safer scripts and how to debug and test them.
+
+The second part uses those basics in practical scripts: an interactive menu, running commands on several servers, working with JSON and APIs, parsing web server logs, sending emails and more.
+
+## What you need
+
+* A terminal with Bash. Any Linux system, a Mac or WSL on Windows works.
+* A text editor. A graphical editor like [VS Code](https://code.visualstudio.com/) works well, and so does a terminal editor like `nano` or `vim`.
+
+In the next chapter you create your first script file.

@@ -1,167 +1,303 @@
 # Bash Variables
 
-As in any other programming language, you can use variables in Bash Scripting as well. However, there are no data types, and a variable in Bash can contain numbers as well as characters.
+A variable stores a value under a name, so you can use it later in your script. Bash has no data types: a variable holds a string, and Bash treats it as a number only when you do arithmetic with it.
 
-To assign a value to a variable, all you need to do is use the `=` sign:
+## Assigning and reading variables
+
+To assign a value, write the name, an `=` sign and the value:
 
 ```bash
-name="DevDojo"
+name="Alex"
 ```
 
->{notice} as an important note, you can not have spaces before and after the `=` sign.
+There must be no spaces around the `=` sign.
 
-After that, to access the variable, you have to use the `$` and reference it as shown below:
+**Incorrect:**
+
+```bash
+name = "Alex"
+```
+
+With spaces, Bash thinks `name` is a command and `=` and `Alex` are its arguments:
+
+```text
+bash: name: command not found
+```
+
+Variable names can contain letters, numbers and underscores, and cannot start with a number. They are case sensitive, so `name` and `NAME` are two different variables. A common convention is lowercase names for your own variables and uppercase names for environment variables, which you learn about below.
+
+To read a variable, put a `$` in front of its name:
 
 ```bash
 echo "$name"
 ```
 
-The above code would output: `DevDojo` as this is the value of our `name` variable.
+```text
+Alex
+```
+
+Here is a short script that uses two variables. Save it as `welcome.sh`:
+
+```bash
+#!/bin/bash
+
+name="Alex"
+greeting="Welcome to the team"
+
+echo "Hi, $name. $greeting."
+```
+
+```text
+Hi, Alex. Welcome to the team.
+```
 
 ## Quoting variables
 
-You should **always wrap variable references in double quotes** (`"$name"`). This is one of the most important habits to develop in Bash scripting. Without quotes, Bash will perform **word splitting** and **globbing** on the variable's value, which leads to bugs and even security vulnerabilities.
+Always put double quotes around variable references: `"$name"`, not `$name`. This is one of the most important habits in Bash.
 
-Here is an example of what can go wrong without quotes:
+Without quotes, Bash splits the value into separate words at every space, and it expands wildcards such as `*` and `?` into matching file names. This example shows the problem. Save it as `quotes.sh` and run it in an empty directory:
 
 ```bash
 #!/bin/bash
 
 filename="my file.txt"
 
-# Wrong - Bash splits this into two words: "my" and "file.txt"
-touch $filename    # Creates two files: "my" and "file.txt"
+touch $filename    # Wrong: creates two files, "my" and "file.txt"
+touch "$filename"  # Right: creates one file, "my file.txt"
 
-# Correct - the quotes preserve the value as a single argument
-touch "$filename"  # Creates one file: "my file.txt"
+ls -1
 ```
 
-Without quotes, if a variable contains spaces, wildcards (`*`, `?`), or other special characters, Bash will interpret them rather than treating the value as a single string. This can cause scripts to break or behave unpredictably.
+```text
+file.txt
+my
+my file.txt
+```
 
->{notice} **Rule of thumb:** Always use double quotes around variables: `"$name"`, not `$name`. The only common exception is inside `[[ ]]` test brackets, where word splitting does not occur, but even there quoting is a good habit.
+The unquoted `touch $filename` created two files, `my` and `file.txt`. The quoted version created the one file you wanted. The same mistake in an `rm` command can delete the wrong files.
+
+Double quotes keep the value together but still expand variables. Single quotes keep everything exactly as written, so variables are not expanded:
+
+```bash
+name="Alex"
+echo "Hello, $name"
+echo 'Hello, $name'
+```
+
+```text
+Hello, Alex
+Hello, $name
+```
+
+>{notice} **Rule of thumb:** Always use double quotes around variables. Inside `[[ ]]` tests Bash does not split words, but quoting there is still a good habit.
 
 ## When to use curly braces
 
-You can also wrap the variable name in curly braces: `${name}`. This is **required** when the variable name is followed by characters that could be interpreted as part of the name:
+You can also write a variable name inside curly braces: `${name}`. You need the braces when the name is followed by characters that could be part of a name:
 
 ```bash
 greeting="Hello"
 
-# Without braces, Bash looks for a variable called $greetings (not $greeting)
-echo "$greetings world"   # Prints: " world" (empty - no such variable)
-
-# With braces, Bash knows the variable name is just "greeting"
-echo "${greeting}s world" # Prints: "Hellos world"
+echo "$greetings world"
+echo "${greeting}s world"
 ```
 
-Curly braces are also required for arrays (`${array[0]}`), string slicing (`${name:0:3}`), and default values (`${name:-default}`). For simple cases like `echo "$name"`, the braces are optional, so both `"$name"` and `"${name}"` work.
+```text
+ world
+Hellos world
+```
 
-Throughout this book, we use curly braces when they are needed for clarity or disambiguation, and omit them when the variable stands alone.
+In the first line, Bash looks for a variable called `greetings`, which does not exist, so it prints an empty string. The braces in the second line tell Bash where the name ends.
 
-## Using variables in a script
+Braces are also required for arrays (`${array[0]}`), for default values (`${name:-default}`) and for the string operations later in this chapter. For a variable that stands alone, like `"$name"`, the braces are optional. This book uses them only where they are needed.
 
-Next, let's update our `devdojo.sh` script and include a variable in it.
+## Command substitution
 
-Again, you can open the file `devdojo.sh` with your favorite text editor, I'm using nano here to open the file:
+You can store the output of a command in a variable with `$(...)`. Bash runs the command and puts its output in place of the `$(...)`:
 
 ```bash
-nano devdojo.sh
+today=$(date +%F)
+file_count=$(ls /etc | wc -l)
+
+echo "Today is $today"
+echo "There are $file_count entries in /etc"
 ```
 
-Adding our `name` variable here in the file, with a welcome message. Our file now looks like this:
+```text
+Today is 2026-12-07
+There are 93 entries in /etc
+```
+
+You may see the older form with backticks, `` `date` ``, in old scripts. Use `$(...)` in new code: it is easier to read and you can nest it.
+
+## Arithmetic
+
+Bash does integer math inside `$(( ))`. You do not need a `$` in front of variable names inside it:
+
+```bash
+count=5
+count=$((count + 1))
+echo "$count"
+echo "$(( 7 * 6 ))"
+echo "$(( 7 / 2 ))"
+```
+
+```text
+6
+42
+3
+```
+
+Note that `7 / 2` gives `3`: Bash drops the decimal part. You learn more about arithmetic and comparing numbers in later chapters.
+
+## Shell variables and environment variables
+
+A variable you create in a script or in your terminal is a shell variable. Only the current shell can see it. Programs and scripts that the shell starts do not get it.
+
+An environment variable is passed on to every program the shell starts. You turn a shell variable into an environment variable with `export`:
+
+```bash
+city="Sofia"
+bash -c 'echo "Child shell sees: [$city]"'
+
+export city
+bash -c 'echo "Child shell sees: [$city]"'
+```
+
+```text
+Child shell sees: []
+Child shell sees: [Sofia]
+```
+
+`bash -c` starts a new Bash process, a child of the current shell. Before `export`, the child does not see `city`. After `export`, it does.
+
+You can also set an environment variable for one command only, by writing it before the command:
+
+```bash
+city="Plovdiv" bash -c 'echo "Child shell sees: [$city]"'
+echo "Current shell sees: [$city]"
+```
+
+```text
+Child shell sees: [Plovdiv]
+Current shell sees: []
+```
+
+Run `env` to list all environment variables in your current shell.
+
+## Built-in variables
+
+Bash and the system set some variables for you. Here are a few that you will use often. Save this as `info.sh`:
 
 ```bash
 #!/bin/bash
 
-name="DevDojo"
-
-echo "Hi there $name"
+echo "Home directory: $HOME"
+echo "User: $USER"
+echo "Current directory: $PWD"
+echo "Random number: $RANDOM"
+echo "Random number: $RANDOM"
 ```
 
-Save it and run the file using the command below:
+```text
+Home directory: /home/alex
+User: alex
+Current directory: /home/alex
+Random number: 8019
+Random number: 10312
+```
+
+`$RANDOM` gives a new number between 0 and 32767 each time you read it. Other useful ones are `$HOSTNAME`, `$SECONDS` (seconds since the shell started) and `$BASH_VERSION`.
+
+## Default values
+
+`${name:-default}` gives you the value of `name`, or the default if `name` is empty or not set:
 
 ```bash
-./devdojo.sh
+echo "Hello, ${name:-stranger}"
+
+name="Alex"
+echo "Hello, ${name:-stranger}"
 ```
 
-You would see the following output on your screen:
+```text
+Hello, stranger
+Hello, Alex
+```
+
+This is useful for optional settings and arguments, for example `port="${PORT:-8080}"`.
+
+## Working with strings
+
+Bash can change the value of a variable without calling other programs. Here are the operations you will use most:
 
 ```bash
-Hi there DevDojo
+file="backup-2026-12-07.tar.gz"
+
+echo "${#file}"
+echo "${file#backup-}"
+echo "${file%.tar.gz}"
+echo "${file/2026/2027}"
+echo "${file:0:6}"
 ```
 
-Here is a rundown of the script written in the file:
+```text
+24
+2026-12-07.tar.gz
+backup-2026-12-07
+backup-2027-12-07.tar.gz
+backup
+```
 
-* `#!/bin/bash` - At first, we specified our shebang.
-* `name="DevDojo"` - Then, we defined a variable called `name` and assigned a value to it.
-* `echo "Hi there $name"` - Finally, we output the content of the variable on the screen as a welcome message by using `echo`.
+* `${#file}` is the length of the value.
+* `${file#backup-}` removes `backup-` from the start.
+* `${file%.tar.gz}` removes `.tar.gz` from the end.
+* `${file/2026/2027}` replaces the first `2026` with `2027`. Use `//` to replace every match.
+* `${file:0:6}` takes 6 characters, starting at position 0.
 
-You can also add multiple variables in the file as shown below:
+To change the case of a value, use `,,` for lowercase and `^^` for uppercase. These need Bash 4 or newer:
+
+```bash
+name="Alex Doe"
+echo "${name,,}"
+echo "${name^^}"
+```
+
+```text
+alex doe
+ALEX DOE
+```
+
+The [Shell Parameter Expansion](https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html) page of the Bash manual lists all of these operations.
+
+## Read-only variables
+
+Use `readonly` for values that must not change while the script runs. Save this as `limits.sh`:
 
 ```bash
 #!/bin/bash
 
-name="DevDojo"
-greeting="Hello"
+readonly max_retries=3
+echo "Max retries: $max_retries"
 
-echo "$greeting $name"
+max_retries=5
+echo "Max retries: $max_retries"
 ```
 
-Save the file and run it again:
-
-```bash
-./devdojo.sh
+```text
+Max retries: 3
+./limits.sh: line 6: max_retries: readonly variable
+Max retries: 3
 ```
 
-You would see the following output on your screen:
+Bash refuses the new value, prints an error and keeps the old one.
 
-```bash
-Hello DevDojo
-```
-Note that you don't necessarily need to add semicolon `;` at the end of each line. It works both ways, a bit like other programming language such as JavaScript!
+## Summary
 
+* Assign with `name="value"` and no spaces around `=`. Read with `"$name"`.
+* Always double-quote variables. Use `${name}` when the name is followed by other characters.
+* `$(command)` stores the output of a command, and `$(( ))` does integer math.
+* `export` turns a shell variable into an environment variable that child programs can see.
+* `${name:-default}` gives a default value, and `${#name}`, `${name#...}`, `${name%...}` and `${name/old/new}` change strings.
 
-You can also add variables in the Command Line outside the Bash script and they can be read as parameters:
-
-```bash
-./devdojo.sh Bobby buddy!
-```
-This script takes in two parameters `Bobby`and `buddy!` separated by space. In the `devdojo.sh` file we have the following:
-
-```bash
-#!/bin/bash
-
-echo "Hello there $1"
-```
-
-`$1` is the first input (`Bobby`) in the Command Line. Similarly, there could be more inputs and they are all referenced to by the `$` sign and their respective order of input. This means that `buddy!` is referenced to using `$2`. Another useful method for reading variables is the `$@` which reads all inputs.
-
-So now let's change the `devdojo.sh` file to better understand:
-
-```bash
-#!/bin/bash
-
-echo "Hello there $1"
-
-# $1 : first parameter
-
-echo "Hello there $2"
-
-# $2 : second parameter
-
-echo "Hello there $@"
-
-# $@ : all
-```
-The output for:
-
-```bash
-./devdojo.sh Bobby buddy!
-```
-Would be the following:
-
-```bash
-Hello there Bobby
-Hello there buddy!
-Hello there Bobby buddy!
-```
+In the next chapter you read values from the user into variables.
