@@ -1,104 +1,199 @@
-# Working with Cloudflare API with Bash
+# Using the Cloudflare API with Bash
 
-I host all of my websites on **DigitalOcean** Droplets and I also use Cloudflare as my CDN provider. One of the benefits of using Cloudflare is that it reduces the overall traffic to your user and also hides your actual server IP address behind their CDN.
+Cloudflare sits in front of many websites as a CDN and protects them against DDoS attacks. When your site is under attack, you can turn on "I'm Under Attack" mode, which shows visitors a short check page before they reach your server. In this chapter you will write a script that turns this mode on and off through the Cloudflare API, using `curl` and `jq` from the previous chapter.
 
-My personal favorite Cloudflare feature is their free DDoS protection. It has saved my servers multiple times from different DDoS attacks. They have a cool API that you could use to enable and disable their DDoS protection easily.
+## What you need
 
-This chapter is going to be an exercise! I challenge you to go ahead and write a short bash script that would enable and disable the Cloudflare DDoS protection for your server automatically if needed!
+* A Cloudflare account with your domain (a "zone" in Cloudflare terms) added to it.
+* `curl` and `jq` installed.
+* An API token, which you create in the next step.
 
-## Prerequisites
+The full API reference is at [developers.cloudflare.com/api](https://developers.cloudflare.com/api/).
 
-Before following this guide here, please set up your Cloudflare account and get your website ready. If you are not sure how to do that you can follow these steps here: [Create a Cloudflare account and add a website](https://support.cloudflare.com/hc/en-us/articles/201720164-Step-2-Create-a-Cloudflare-account-and-add-a-website).
+## Create an API token
 
-Once you have your Cloudflare account, make sure to obtain the following information:
+Older guides use your Global API Key with the `X-Auth-Email` and `X-Auth-Key` headers. Do not do that: the Global API Key can do everything on your account. Create an API token instead, and give it only the permissions the script needs.
 
-* A Cloudflare account
-* Cloudflare API key
-* Cloudflare Zone ID
+In the Cloudflare dashboard, open your profile, go to **API Tokens** and select **Create Token**. Start from scratch with a custom token instead of a template, and set:
 
-Also, Make sure curl is installed on your server:
+* **Permissions:** `Zone` / `Zone Settings` / `Edit`. Add `Zone` / `Zone` / `Read` if you also want to look up the zone ID with the API.
+* **Zone Resources:** `Include` / `Specific zone` / your domain.
 
-```bash
-curl --version
-```
+Cloudflare shows the token only once, so copy it then. The [Create API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) page in the Cloudflare docs has the details.
 
-If curl is not installed you need to run the following:
+## Keep the token out of your scripts
 
-* For RedHat/CentOs:
-
-```bash
-yum install curl
-```
-
-* For Debian/Ubuntu
+Never write the token in a script. Scripts end up in Git repositories, backups and screenshots. Keep it in an environment variable instead. `read -s` reads it without showing it on the screen and without saving it in your shell history:
 
 ```bash
-apt-get install curl
+read -rsp "Cloudflare API token: " CF_API_TOKEN && echo
+export CF_API_TOKEN
 ```
 
-## Challenge - Script requirements
+For a script that runs from cron, put the variables in a file that only you can read, for example `~/.config/cloudflare.env`:
 
-The script needs to monitor the CPU usage on your server and if the CPU usage gets high based on the number vCPU it would enable the Cloudflare DDoS protection automatically via the Cloudflare API.
-
-The main features of the script should be:
-
-* Checks the script CPU load on the server
-* In case of a CPU spike the script triggers an API call to Cloudflare and enables the DDoS protection feature for the specified zone
-* After the CPU load is back to normal the script would disable the "I'm under attack" option and set it back to normal
-
-## Example script
-
-I already have prepared a demo script which you could use as a reference. But I encourage you to try and write the script yourself first and only then take a look at my script!
-
-To download the script just run the following command:
+```ini
+CF_API_TOKEN=your-token-here
+CF_ZONE_ID=your-zone-id-here
+```
 
 ```bash
-wget https://raw.githubusercontent.com/bobbyiliev/cloudflare-ddos-protection/main/protection.sh
+chmod 600 ~/.config/cloudflare.env
 ```
 
-Open the script with your favorite text editor:
+Then load it before you run the script:
 
 ```bash
-nano protection.sh
+set -a
+# shellcheck source=/dev/null
+source ~/.config/cloudflare.env
+set +a
 ```
 
-And update the following details with your Cloudflare details:
+`set -a` exports every variable that is set until `set +a`, so the script can see them. The `# shellcheck` comment tells ShellCheck not to look for a file it cannot see.
+
+## Check the token
+
+Every request sends the token in an `Authorization: Bearer` header. This endpoint checks that a token works:
 
 ```bash
-CF_CONE_ID=YOUR_CF_ZONE_ID
-CF_EMAIL_ADDRESS=YOUR_CF_EMAIL_ADDRESS
-CF_API_KEY=YOUR_CF_API_KEY
+curl -sS https://api.cloudflare.com/client/v4/user/tokens/verify \
+    -H "Authorization: Bearer ${CF_API_TOKEN}" | jq .
 ```
 
-After that make the script executable:
+```text
+{
+  "result": {
+    "id": "100bf38cc8393103870917dd535e0628",
+    "status": "active"
+  },
+  "success": true,
+  "errors": [],
+  "messages": [
+    {
+      "code": 10000,
+      "message": "This API Token is valid and active",
+      "type": null
+    }
+  ]
+}
+```
+
+Every Cloudflare API response has the same shape: `success` is `true` or `false`, `errors` lists what went wrong, and `result` holds the data.
+
+## Find the zone ID
+
+API calls for a domain use its zone ID. You can copy it from the **Overview** page of the domain in the dashboard, or ask the API (this needs the `Zone` / `Read` permission):
 
 ```bash
-chmod +x ~/protection.sh
+curl -sS "https://api.cloudflare.com/client/v4/zones?name=example.com" \
+    -H "Authorization: Bearer ${CF_API_TOKEN}" | jq -r '.result[] | "\(.id)  \(.name)"'
 ```
 
-Finally, set up 2 Cron jobs to run every 30 seconds. To edit your crontab run:
+```text
+023e105f4ecef8ad9ca31a8372d0c353  example.com
+```
+
+Save it in a variable as well:
 
 ```bash
-crontab -e
+export CF_ZONE_ID="023e105f4ecef8ad9ca31a8372d0c353"
 ```
 
-And add the following content:
+## The security level setting
+
+"I'm Under Attack" mode is the `security_level` zone setting with the value `under_attack`. You read it with a `GET` request and change it with a `PATCH` request to the same URL:
+
+```text
+GET   https://api.cloudflare.com/client/v4/zones/{zone_id}/settings/security_level
+PATCH https://api.cloudflare.com/client/v4/zones/{zone_id}/settings/security_level
+```
+
+The `PATCH` request takes a JSON body such as `{"value": "under_attack"}`. To turn the mode off, set the value back to a normal level such as `medium`. See [Edit zone setting](https://developers.cloudflare.com/api/resources/zones/subresources/settings/methods/edit/) in the API reference and [Security Level](https://developers.cloudflare.com/waf/tools/security-level/) for what the setting does.
+
+## The script
+
+Save this as `under-attack.sh`:
 
 ```bash
-* * * * * /path-to-the-script/cloudflare/protection.sh
-* * * * * ( sleep 30 ; /path-to-the-script/cloudflare/protection.sh )
+#!/bin/bash
+# Turn Cloudflare "I'm Under Attack" mode on or off, or show the current setting.
+# Usage: ./under-attack.sh on|off|status
+# Needs CF_API_TOKEN and CF_ZONE_ID in the environment.
+
+normal_level="medium"
+
+if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ZONE_ID:-}" ]]; then
+    echo "Error: set CF_API_TOKEN and CF_ZONE_ID first." >&2
+    exit 1
+fi
+
+url="https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/settings/security_level"
+
+case "${1:-}" in
+    on)     level="under_attack" ;;
+    off)    level="$normal_level" ;;
+    status) level="" ;;
+    *)
+        echo "Usage: $0 on|off|status" >&2
+        exit 1
+        ;;
+esac
+
+if [[ -n "$level" ]]; then
+    response=$(curl -sS -X PATCH "$url" \
+        -H "Authorization: Bearer ${CF_API_TOKEN}" \
+        -H "Content-Type: application/json" \
+        --data "$(jq -n --arg value "$level" '{value: $value}')")
+else
+    response=$(curl -sS "$url" -H "Authorization: Bearer ${CF_API_TOKEN}")
+fi
+
+# Every Cloudflare API response has "success" and an "errors" list.
+if [[ "$(jq -r '.success' <<< "$response")" != "true" ]]; then
+    echo "The Cloudflare API request failed:" >&2
+    jq -r '.errors[]? | "  \(.code): \(.message)"' <<< "$response" >&2
+    exit 1
+fi
+
+jq -r '"Security level: \(.result.value) (last changed \(.result.modified_on))"' <<< "$response"
 ```
 
-Note that you need to change the path to the script with the actual path where you've stored the script at.
+How it works:
 
-## Conclusion
+* The `case` statement turns the argument into the value to send. `status` sends nothing and only reads the setting.
+* `jq -n --arg` builds the JSON body, so the quoting is always correct.
+* The script checks `success` in the response instead of the HTTP status code, and prints the error messages from Cloudflare if the request failed. `curl -sS` hides the progress bar but still prints network errors.
+* The token comes from the environment and never appears in the script.
 
-This is quite straight forward and budget solution, one of the downsides of the script is that if your server gets unresponsive due to an attack, the script might not be triggered at all.
+Make it executable and try it:
 
-Of course, a better approach would be to use a monitoring system like Nagios and based on the statistics from the monitoring system then you can trigger the script, but this script challenge could be a good learning experience!
+```bash
+chmod +x under-attack.sh
+./under-attack.sh status
+./under-attack.sh on
+./under-attack.sh off
+```
 
-Here is another great resource on how to use the Discord API and send notifications to your Discord Channel with a Bash script:
+The output looks like this:
 
-[How To Use Discord Webhooks to Get Notifications for Your Website Status on Ubuntu 18.04](https://www.digitalocean.com/community/tutorials/how-to-use-discord-webhooks-to-get-notifications-for-your-website-status-on-ubuntu-18-04)
+```text
+Security level: medium (last changed 2026-11-20T09:15:42.123456Z)
+Security level: under_attack (last changed 2026-12-07T12:20:34.710213Z)
+Security level: medium (last changed 2026-12-07T12:21:38.765108Z)
+```
 
->{notice} This content was initially posted on [DevDojo](https://devdojo.com/bobbyiliev/bash-script-to-automatically-enable-cloudflare-ddos-protection)
+If the token is wrong or does not have the right permission, Cloudflare says so and the script exits with code 1:
+
+```text
+The Cloudflare API request failed:
+  10000: Authentication error
+```
+
+>{notice} "I'm Under Attack" mode also challenges requests to your own API endpoints and webhooks. Turn it on only while you need it, or exclude those paths with a Cloudflare configuration rule.
+
+## Going further
+
+As an exercise, run the script from a monitoring check or a cron job: read the load average from `/proc/loadavg`, compare it with the number of CPUs from `nproc`, and call `./under-attack.sh on` when the load stays high. Keep in mind that a server under heavy attack may be too busy to run the check, so an external monitoring system is a more reliable trigger.
+
+You now know how to call a real REST API from Bash with a token, `curl` and `jq`. The next chapter turns to the logs on your own server.
