@@ -1,228 +1,402 @@
-# Redirection in Bash
+# Redirection
 
-A Linux superuser must have a good knowledge of pipes and redirection in Bash. It is an essential component of the system and is often helpful in the field of Linux System Administration.
+Every command reads input and writes output. Redirection lets you choose where that input comes from and where the output goes: a file, another command, or nowhere at all. You will use it in almost every script you write, for example to save logs, hide noisy errors or pass data between commands.
 
-When you run a command like ``ls``, ``cat``, etc, you get some output on the terminal. If you write a wrong command, pass a wrong flag or a wrong command-line argument, you get error output on the terminal.
-In both the cases, you are given some text. It may seem like "just text" to you, but the system treats this text differently. This identifier is known as a File Descriptor (fd).
+## Standard streams and file descriptors
 
-In Linux, there are 3 File Descriptors, **STDIN** (0); **STDOUT** (1) and **STDERR** (2).
+When a command starts, it gets three open streams. Each one has a number, called a file descriptor:
 
-* **STDIN** (fd: 0): Manages the input in the terminal.
-* **STDOUT** (fd: 1): Manages the output text in the terminal.
-* **STDERR** (fd: 2): Manages the error text in the terminal.
+| Number | Name | Default | Used for |
+|--------|------|---------|----------|
+| 0 | stdin (standard input) | keyboard | input the command reads |
+| 1 | stdout (standard output) | terminal | normal output |
+| 2 | stderr (standard error) | terminal | error messages |
 
-# Difference between Pipes and Redirections
+Both stdout and stderr go to your terminal, so they look the same. They are separate streams, though, and you can send them to different places.
 
-Both *pipes* and *redirections* redirect streams `(file descriptor)` of process being executed. The main difference is that *redirections* deal with `files stream`, sending the output stream to a file or sending the content of a given file to the input stream of the process.
+The examples below use `ls` with one file that exists and one that does not, so you get one line on each stream:
 
-On the other hand a pipe connects two commands by sending the output stream of the first one to the input stream of the second one. without any redirections specified.
-
-# Redirection in Bash
-
-## STDIN (Standard Input)
-When you enter some input text for a command that asks for it, you are actually entering the text to the **STDIN** file descriptor. Run the ``cat`` command without any command-line arguments.
-It may seem that the process has paused but in fact it's ``cat`` asking for **STDIN**. ``cat`` is a simple program and will print the text passed to **STDIN**. However, you can extend the use case by redirecting the input to the commands that take **STDIN**.
-
-Example with ``cat``:
-```
-cat << EOF
-Hello World!
-How are you?
-EOF
-```
-This will simply print the provided text on the terminal screen:
-```
-Hello World!
-How are you?
+```bash
+ls /etc/hostname /nope
 ```
 
-The same can be done with other commands that take input via STDIN. Like, ``wc``:
+```text
+ls: cannot access '/nope': No such file or directory
+/etc/hostname
 ```
-wc -l << EOF
-Hello World!
-How are you?
-EOF
+
+The first line came from stderr and the second line from stdout.
+
+## Writing output to a file: > and >>
+
+The `>` operator sends stdout to a file. It creates the file if it does not exist and replaces its contents if it does:
+
+```bash
+echo "Hello" > greeting.txt
+echo "Bye" > greeting.txt
+cat greeting.txt
 ```
-The ``-l`` flag with ``wc`` counts the number of lines.
-This block of bash code will print the number of lines to the terminal screen:
+
+```text
+Bye
 ```
+
+The first line was overwritten. To add to the end of a file instead, use `>>`:
+
+```bash
+echo "Hello again" >> greeting.txt
+cat greeting.txt
+```
+
+```text
+Bye
+Hello again
+```
+
+`>` is a short form of `1>`, which means "file descriptor 1 to this file". Be careful with `>` on files you care about: it empties the file before the command even runs.
+
+## Redirecting errors: 2>
+
+Now redirect only stdout of the `ls` command:
+
+```bash
+ls /etc/hostname /nope > out.txt
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+```
+
+The error still shows on the terminal, because `>` only moves stdout. To redirect stderr, put its number in front of the operator:
+
+```bash
+ls /etc/hostname /nope > out.txt 2> err.txt
+cat out.txt
+cat err.txt
+```
+
+```text
+/etc/hostname
+ls: cannot access '/nope': No such file or directory
+```
+
+`2>>` appends errors to a file, the same way `>>` does for normal output.
+
+In your own scripts, send error messages to stderr with `>&2`. That way a user who saves the output of your script to a file still sees the errors:
+
+```bash
+echo "Error: config file not found" >&2
+```
+
+## Both streams in one file: 2>&1
+
+To save everything in one file, redirect stdout to the file and then point stderr to the same place as stdout:
+
+```bash
+ls /etc/hostname /nope > all.txt 2>&1
+cat all.txt
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+/etc/hostname
+```
+
+`2>&1` means "send file descriptor 2 to wherever file descriptor 1 goes right now". The `&` tells Bash that `1` is a file descriptor and not a file named `1`.
+
+### Why the order matters
+
+Bash applies redirections from left to right. If you swap the two parts, the result is incorrect and the error is not saved:
+
+```bash
+ls /etc/hostname /nope 2>&1 > all.txt
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+```
+
+Here is what happened:
+
+1. `2>&1` points stderr to where stdout goes at that moment: the terminal.
+2. `> all.txt` then moves stdout to the file. Stderr stays on the terminal.
+
+So `> file 2>&1` puts both streams in the file, while `2>&1 > file` puts only stdout in the file.
+
+### The &> shortcut
+
+Bash has a shorter form that redirects both streams at once:
+
+```bash
+ls /etc/hostname /nope &> all.txt
+```
+
+It does the same thing as `> all.txt 2>&1`. To append both streams, use `&>>`:
+
+```bash
+ls /etc/hostname /nope &>> all.txt
+cat all.txt
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+/etc/hostname
+ls: cannot access '/nope': No such file or directory
+/etc/hostname
+```
+
+`&>` and `&>>` are Bash features (`&>>` needs Bash 4 or newer). In a script that must run with `sh`, use `> file 2>&1`.
+
+## Discarding output: /dev/null
+
+`/dev/null` is a special file that throws away everything written to it. Use it to hide output you do not need:
+
+```bash
+ls /etc/hostname /nope 2> /dev/null
+```
+
+```text
+/etc/hostname
+```
+
+To hide all output and only check whether a command worked, discard both streams and test the exit status:
+
+```bash
+if id alex &> /dev/null; then
+    echo "User alex exists"
+fi
+```
+
+```text
+User alex exists
+```
+
+## Reading input from a file: <
+
+The `<` operator connects a file to the stdin of a command:
+
+```bash
+printf '%s\n' alex sam kim > names.txt
+wc -l < names.txt
+```
+
+```text
+3
+```
+
+Compare it with `wc -l names.txt`, which prints `3 names.txt`. With `<`, the command reads a stream and does not know the file name.
+
+You will often see `<` at the end of a `while` loop that reads a file line by line:
+
+```bash
+while read -r name; do
+    echo "Hello, $name"
+done < names.txt
+```
+
+```text
+Hello, alex
+Hello, sam
+Hello, kim
+```
+
+## Pipes: | and |&
+
+A pipe `|` connects the stdout of one command to the stdin of the next. Each command does one job, and together they answer a question. This pipeline counts how many users have each login shell:
+
+```bash
+cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn
+```
+
+```text
+     16 /usr/sbin/nologin
+      3 /bin/bash
+      1 /bin/sync
+```
+
+A pipe only carries stdout. Errors still go to the terminal:
+
+```bash
+ls /etc/hostname /nope | wc -l
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+1
+```
+
+To send stderr through the pipe too, use `2>&1 |` or the Bash shortcut `|&` (Bash 4 or newer):
+
+```bash
+ls /etc/hostname /nope |& wc -l
+```
+
+```text
 2
 ```
 
-## STDOUT (Standard Output)
-The normal non-error text on your terminal screen is printed via the **STDOUT** file descriptor. The **STDOUT** of a command can be redirected into a file, in such a way that the output of the command is written to a file instead of being printed on the terminal screen.
-This is done simply with the help of ``>`` and ``>>`` operators.
+## Here-documents: <<
 
-Example:
-```
-echo "Hello World!" > file.txt
-```
-The above command will not print "Hello World" on the terminal screen, it will instead create a file called ``file.txt`` and will write the "Hello World" string to it.
-This can be verified by running the ``cat`` command on the ``file.txt`` file.
-```
-cat file.txt
-```
+A here-document passes several lines of text to a command as its stdin. The text ends at a line that contains only the delimiter word. `EOF` is the usual choice, but any word works:
 
-However, everytime you redirect the **STDOUT** of any command multiple times to the same file, it will remove the existing contents of the file to write the new ones.
-
-Example:
-```
-echo "Hello World!" > file.txt
-echo "How are you?" > file.txt
-```
-
-On running ``cat`` on ``file.txt`` file:
-```
-cat file.txt
-```
-
-You will only get the "How are you?" string printed.
-```
-How are you?
-```
-
-This is because the "Hello World" string has been overwritten.
-This behaviour can be avoided using the ``>>`` operator.
-
-The above example can be written as:
-```
-echo "Hello World!" > file.txt
-echo "How are you?" >> file.txt
-```
-
-On running ``cat`` on the ``file.txt`` file, you will get the desired result.
-```
-Hello World!
-How are you?
-```
-
-Alternatively, the redirection operator for **STDOUT** can also be written as ``1>``. Like,
-```
-echo "Hello World!" 1> file.txt
-```
-
-## STDERR (Standard Error)
-
-The error text on the terminal screen is printed via the **STDERR** of the command. For example:
-```
-ls --hello
-```
-would give an error messages. This error message is the **STDERR** of the command.
-
-**STDERR** can be redirected using the ``2>`` operator.
-
-```
-ls --hello 2> error.txt
-```
-
-This command will redirect the error message to the ``error.txt`` file and write it to it. This can be verified by running the ``cat`` command on the ``error.txt`` file.
-
-You can also use the ``2>>`` operator for **STDERR** just like you used ``>>`` for **STDOUT**.
-
-Error messages in Bash Scripts can be undesirable sometimes. You can choose to ignore them by redirecting the error message to the ``/dev/null`` file.
-``/dev/null`` is pseudo-device that takes in text and then immediately discards it.
-
-The above example can be written follows to ignore the error text completely:
-```
-ls --hello 2> /dev/null
-```
-
-Of course, you can redirect both **STDOUT** and **STDERR** for the same command or script.
-```
-./install_package.sh > output.txt 2> error.txt
-```
-
-Both of them can be redirected to the same file as well.
-```
-./install_package.sh > file.txt 2> file.txt
-```
-
-There is also a shorter way to do this.
-```
-./install_package.sh > file.txt 2>&1
-```
-
-# Piping
-
-So far we have seen how to redirect the **STDOUT**, **STDIN** and **STDOUT** to and from a file.
-To concatenate the output of program *(command)* as the input of another program *(command)* you can use a vertical bar `|`.
-
-Example:
-```
-ls | grep ".txt"
-```
-This command will list the files in the current directory and pass output to *`grep`* command which then filter the output to only show the files that contain the string ".txt".
-
-Syntax:
-```
-[time [-p]] [!] command1 [ | or |& command2 ] …
-```
-
-You can also build arbitrary chains of commands by piping them together to achieve a powerful result.
-
-This example creates a listing of every user which owns a file in a given directory as well as how many files and directories they own:
-```
-ls -l /projects/bash_scripts | tail -n +2 | sed 's/\s\s*/ /g' | cut -d ' ' -f 3 | sort | uniq -c
-```
-Output:
-```
-8 anne
-34 harry
-37 tina
-18 ryan
-```
-
-# HereDocument
-
-The symbol `<<` can be used to create a temporary file [heredoc] and redirect from it at the command line.
-```
-COMMAND << EOF
-	ContentOfDocument
-	...
-	...
+```bash
+name="Alex"
+cat <<EOF
+Hello, $name
+Today is $(date +%A)
 EOF
 ```
-Note here that `EOF` represents the delimiter (end of file) of the heredoc. In fact, we can use any alphanumeric word in its place to signify the start and the end of the file. For instance, this is a valid heredoc:
-```
-cat << randomword1
-	This script will print these lines on the terminal.
-	Note that cat can read from standard input. Using this heredoc, we can
-	create a temporary file with these lines as it's content and pipe that
-	into cat.
-randomword1
+
+```text
+Hello, Alex
+Today is Monday
 ```
 
-Effectively it will appear as if the contents of the heredoc are piped into the command. This can make the script very clean if multiple lines need to be piped into a program.
+Variables and command substitutions are expanded inside the text. This makes here-documents a good way to write configuration files from a script:
 
-Further, we can attach more pipes as shown:
-```
-cat << randomword1 | wc
-	This script will print these lines on the terminal.
-	Note that cat can read from standard input. Using this heredoc, we can
-	create a temporary file with these lines as it's content and pipe that
-	into cat.
-randomword1
-```
-
-Also, pre-defined variables can be used inside the heredocs.
-
-# HereString
-
-Herestrings are quite similar to heredocs but use `<<<`. These are used for single line strings that have to be piped into some program. This looks cleaner that heredocs as we don't have to specify the delimiter.
-
-```
-wc <<<"this is an easy way of passing strings to the stdin of a program (here wc)"
+```bash
+server="web1.example.com"
+cat > app.conf <<EOF
+host=$server
+port=8080
+EOF
+cat app.conf
 ```
 
-Just like heredocs, herestrings can contain variables.
+```text
+host=web1.example.com
+port=8080
+```
+
+### Turning off expansion: <<'EOF'
+
+Put quotes around the delimiter to keep the text exactly as written. Use this when the text contains `$` signs that belong to something else, such as a PHP file or another script:
+
+```bash
+cat <<'EOF'
+Hello, $name
+Today is $(date +%A)
+EOF
+```
+
+```text
+Hello, $name
+Today is $(date +%A)
+```
+
+### Indenting with <<-EOF
+
+Inside an `if` block or a function, you may want to indent the here-document so it matches your code. With `<<-`, Bash removes leading tab characters from each line and from the closing delimiter. It does not remove spaces, so this only works if you indent with tabs.
+
+Save this as `heredoc-tabs.sh` (the indentation uses tabs):
+
+```bash
+#!/bin/bash
+
+server="web1.example.com"
+
+if [[ -n "$server" ]]; then
+	cat <<-EOF
+		Server: $server
+		Checked: yes
+	EOF
+fi
+```
+
+```bash
+bash heredoc-tabs.sh
+```
+
+```text
+Server: web1.example.com
+Checked: yes
+```
+
+## Here-strings: <<<
+
+A here-string passes one string to the stdin of a command. It is shorter than a here-document for a single line:
+
+```bash
+wc -w <<< "one two three"
+```
+
+```text
+3
+```
+
+It works well with `read` to split a string into variables:
+
+```bash
+read -r host ip status <<< "web1.example.com 203.0.113.10 ok"
+echo "$host has IP $ip"
+```
+
+```text
+web1.example.com has IP 203.0.113.10
+```
+
+## Writing to the screen and a file: tee
+
+`tee` reads stdin and writes it both to the terminal and to a file. Use it when you want to watch the output and keep a copy:
+
+```bash
+ls /etc/hostname /nope 2>&1 | tee run.log
+```
+
+```text
+ls: cannot access '/nope': No such file or directory
+/etc/hostname
+```
+
+The same two lines are now in `run.log`. Use `tee -a` to append instead of overwriting.
+
+### Writing to root-owned files with sudo tee
+
+A common mistake is this incorrect way to write to a system file:
+
+```bash
+sudo echo "log_level=debug" > /etc/myapp.conf
+```
+
+```text
+bash: /etc/myapp.conf: Permission denied
+```
+
+`sudo` only applies to `echo`. The redirection is done by your own shell, which runs as your normal user and cannot write to `/etc`. The fix is to run `tee` with `sudo`, so the process that writes the file has root rights:
+
+```bash
+echo "log_level=debug" | sudo tee /etc/myapp.conf
+```
+
+```text
+log_level=debug
+```
+
+To append and hide the copy that `tee` prints to the terminal:
+
+```bash
+echo "max_connections=50" | sudo tee -a /etc/myapp.conf > /dev/null
+```
 
 ## Summary
-|**Operator**   |**Description**   |
-|:---|:---|
-|`>`|`Save output to a file`|
-|`>>`|`Append output to a file`|
-|`<`|`Read input from a file`|
-|`2>`|`Redirect error messages`|
-|`\|`|`Send the output from one program as input to another program`|
-|`<<`|`Pipe multiple lines into a program cleanly`|
-|`<<<`|`Pipe a single line into a program cleanly`|
+
+| Operator | What it does |
+|----------|--------------|
+| `> file` | Write stdout to a file, replacing its contents |
+| `>> file` | Append stdout to a file |
+| `2> file` | Write stderr to a file |
+| `> file 2>&1` | Write stdout and stderr to the same file |
+| `&> file` | Same as `> file 2>&1` (Bash only) |
+| `&>> file` | Append stdout and stderr (Bash 4+) |
+| `>&2` | Send output to stderr |
+| `< file` | Read stdin from a file |
+| `cmd1 \| cmd2` | Send stdout of `cmd1` to stdin of `cmd2` |
+| `cmd1 \|& cmd2` | Send stdout and stderr to `cmd2` (Bash 4+) |
+| `<<EOF` | Here-document with expansion |
+| `<<'EOF'` | Here-document without expansion |
+| `<<-EOF` | Here-document with leading tabs removed |
+| `<<< "text"` | Here-string |
+| `\| tee file` | Show output and save it to a file |
+| `/dev/null` | A file that discards everything |
+
+With these operators you can connect commands and files in any way a script needs. The next chapter uses several of them, including here-documents, to install WordPress with a single script.
