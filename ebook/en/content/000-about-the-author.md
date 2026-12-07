@@ -1,76 +1,56 @@
 # About the book
 
-* **This version was published on 02 08 2024**
+* **This version was published in December 2026.**
 
-This is an open-source introduction to Bash scripting guide that will help you learn the basics of Bash scripting and start writing awesome Bash scripts that will help you automate your daily SysOps, DevOps, and Dev tasks. No matter if you are a DevOps/SysOps engineer, developer, or just a Linux enthusiast, you can use Bash scripts to combine different Linux commands and automate tedious and repetitive daily tasks so that you can focus on more productive and fun things.
+This is a free, open-source guide to Bash scripting. You will learn how to write scripts that combine Linux commands and automate the repetitive tasks in your daily work as a developer, system administrator or DevOps engineer.
 
-The guide is suitable for anyone working as a developer, system administrator, or a DevOps engineer and wants to learn the basics of Bash scripting.
+The first chapters build a solid base: variables, user input, arguments, arrays, conditions, loops and functions, followed by how to write safer scripts and how to debug them. The rest of the book uses that base in practical scripts: a server status report, an interactive menu, running scripts on many servers, working with JSON and APIs, parsing web server logs, sending emails, and installing WordPress.
 
-The first 13 chapters would be purely focused on getting some solid Bash scripting foundations, then the rest of the chapters would give you some real-life examples and scripts.
+You do not need any experience with scripting, but you should be comfortable running commands in a terminal. Every script in the book was run on Bash 5.3 and checked with ShellCheck.
 
 ## About the author
 
-My name is Bobby Iliev, and I have been working as a Linux DevOps Engineer since 2014. I am an avid Linux lover and supporter of the open-source movement philosophy. I am always doing that which I cannot do in order that I may learn how to do it, and I believe in sharing knowledge.
+My name is Bobby Iliev, and I have been working as a Linux DevOps Engineer since 2014. I am a Linux lover and a supporter of open source, and I believe in sharing knowledge.
 
-I think it's essential always to keep professional and surround yourself with good people, work hard, and be nice to everyone. You have to perform at a consistently higher level than others. That's the mark of a true professional.
-
-For more information, please visit my blog at [https://bobbyiliev.com](https://bobbyiliev.com), follow me on Twitter [@bobbyiliev_](https://twitter.com/bobbyiliev_) and [YouTube](https://www.youtube.com/channel/UCQWmdHTeAO0UvaNqve9udRw).
+For more information, visit my blog at [bobbyiliev.com](https://bobbyiliev.com), follow me on X [@bobbyiliev\_](https://x.com/bobbyiliev_) and subscribe to my [YouTube channel](https://www.youtube.com/channel/UCQWmdHTeAO0UvaNqve9udRw).
 
 ## Sponsors
 
-This book is made possible thanks to these fantastic companies!
+Thank you to the sponsors who support this book.
+
+### DevOps Daily
+
+[DevOps Daily](https://devops-daily.com/) has hands-on DevOps tutorials, interactive simulators, quizzes and exercises, and a weekly newsletter. It is a good next step after this book, with topics like Docker, Kubernetes, Terraform and CI/CD.
 
 ### Materialize
 
-The Streaming Database for Real-time Analytics.
-
-[Materialize](https://materialize.com/) is a reactive database that delivers incremental view updates. Materialize helps developers easily build with streaming data using standard SQL.
+[Materialize](https://materialize.com/) is a live data layer that you query with PostgreSQL-style SQL. It keeps the results of your views up to date as the data changes.
 
 ### DigitalOcean
 
-DigitalOcean is a cloud services platform delivering the simplicity developers love and businesses trust to run production applications at scale.
+DigitalOcean is a cloud platform for developers. If you need a Linux server to practice your Bash scripts on, you can create one on DigitalOcean with this referral link:
 
-It provides highly available, secure, and scalable compute, storage, and networking solutions that help developers build great software faster.
-
-Founded in 2012 with offices in New York and Cambridge, MA, DigitalOcean offers transparent and affordable pricing, an elegant user interface, and one of the largest libraries of open source resources available.
-
-For more information, please visit [https://www.digitalocean.com](https://www.digitalocean.com) or follow [@digitalocean](https://twitter.com/digitalocean) on Twitter.
-
-If you are new to DigitalOcean, you can get a free $200 credit and spin up your own servers via this referral link here:
-
-[Free $200 Credit For DigitalOcean](https://m.do.co/c/2a9bba940f39)
+[Sign up for DigitalOcean](https://m.do.co/c/2a9bba940f39)
 
 ### DevDojo
 
-The DevDojo is a resource to learn all things web development and web design. Learn on your lunch break or wake up and enjoy a cup of coffee with us to learn something new.
-
-Join this developer community, and we can all learn together, build together, and grow together.
+The DevDojo is a place to learn web development and web design, with tutorials, courses and a community of developers.
 
 [Join DevDojo](https://devdojo.com?ref=bobbyiliev)
 
-For more information, please visit [https://www.devdojo.com](https://www.devdojo.com?ref=bobbyiliev) or follow [@thedevdojo](https://twitter.com/thedevdojo) on Twitter.
+## Ebook generation tools
 
-## Ebook PDF Generation Tool
+This ebook was generated by [Ibis Next](https://github.com/Hi-Folks/ibis-next), maintained by [Roberto Butti](https://github.com/roberto-butti) and originally developed by [Mohamed Said](https://github.com/themsaid). Ibis Next is a PHP tool that helps you write eBooks in Markdown, and it also creates the EPUB version.
 
-This ebook was generated by [Ibis](https://github.com/themsaid/ibis/) developed by [Mohamed Said](https://github.com/themsaid).
+## Book cover
 
-Ibis is a PHP tool that helps you write eBooks in markdown.
-
-## Ebook ePub Generation Tool
-
-The ePub version was generated by [Pandoc](https://pandoc.org/).
-
-## Book Cover
-
-The cover for this ebook was created with [Canva.com](https://www.canva.com/join/determined-cork-learn).
-
-If you ever need to create a graphic, poster, invitation, logo, presentation – or anything that looks good — give Canva a go.
+The cover was designed for the 2026 edition. Its source is in the `ebook/cover` folder of the repository.
 
 ## License
 
 MIT License
 
-Copyright (c) 2020 Bobby Iliev
+Copyright (c) 2020-2026 Bobby Iliev
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

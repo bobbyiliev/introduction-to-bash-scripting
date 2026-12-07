@@ -1,163 +1,124 @@
-<p align="center"><img src="https://imgur.com/eXCcDPp.png" height="450" width="auto"></p>
+<p align="center"><img src="ebook/en/assets/cover.jpg" height="450" width="auto" alt="Introduction to Bash Scripting cover"></p>
 
 <div align="center">
     <p>
-	    <a name="stars"><img src="https://img.shields.io/github/stars/bobbyiliev/introduction-to-bash-scripting?style=for-the-badge"></a>
-	    <a name="forks"><img src="https://img.shields.io/github/forks/bobbyiliev/introduction-to-bash-scripting?logoColor=green&style=for-the-badge"></a>
-	    <a name="contributions"><img src="https://img.shields.io/github/contributors/bobbyiliev/introduction-to-bash-scripting?logoColor=green&style=for-the-badge"></a>
-	    <a name="madeWith"><img src="https://img.shields.io/badge/Made%20with-Markdown-1f425f.svg?style=for-the-badge"></a>
-	    <a name="license"><img src="https://img.shields.io/github/license/bobbyiliev/introduction-to-bash-scripting?style=for-the-badge"></a>
+        <a name="stars"><img src="https://img.shields.io/github/stars/bobbyiliev/introduction-to-bash-scripting?style=for-the-badge"></a>
+        <a name="forks"><img src="https://img.shields.io/github/forks/bobbyiliev/introduction-to-bash-scripting?logoColor=green&style=for-the-badge"></a>
+        <a name="contributions"><img src="https://img.shields.io/github/contributors/bobbyiliev/introduction-to-bash-scripting?logoColor=green&style=for-the-badge"></a>
+        <a name="license"><img src="https://img.shields.io/github/license/bobbyiliev/introduction-to-bash-scripting?style=for-the-badge"></a>
     </p>
 </div>
 
-## 💡 Introduction to Bash Scripting
+# Introduction to Bash Scripting
 
-This is an open-source introduction to Bash scripting guide/ebook that will help you learn the basics of Bash scripting and start writing awesome Bash scripts that will help you automate your daily SysOps, DevOps, and Dev tasks. No matter if you are a DevOps/SysOps engineer, developer, or just a Linux enthusiast, you can use Bash scripts to combine different Linux commands and automate boring and repetitive daily tasks, so that you can focus on more productive and fun things.
+A free, open-source eBook that teaches you Bash scripting. You will learn how to write scripts that combine Linux commands and automate the repetitive tasks in your daily work.
 
-The guide is suitable for anyone working as a developer, system administrator, or a DevOps engineer and wants to learn the basics of Bash scripting.
+The book is for developers, system administrators, DevOps engineers and students who are comfortable in a terminal and want to start scripting. The first chapters cover the basics, from variables to functions, safer scripts and debugging. The rest of the book uses them in practical scripts. Every script was run on Bash 5.3 and checked with ShellCheck.
 
-## 🚀 Download
+**If the book helps you, please give the repository a star.**
 
-To download a copy of the ebook use one of the following links:
+## Download
 
-* [Dark mode](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting-dark.pdf)
+- **PDF**: [light theme](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting-light.pdf) or [dark theme](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting-dark.pdf)
+- **EPUB** for e-readers: [introduction-to-bash-scripting.epub](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting.epub)
+- **Website**: [ebook.bobby.sh](https://ebook.bobby.sh)
 
-* [Light mode](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting-light.pdf)
+Released versions are on the [releases page](https://github.com/bobbyiliev/introduction-to-bash-scripting/releases).
 
-* [ePub](https://github.com/bobbyiliev/introduction-to-bash-scripting/raw/main/ebook/en/export/introduction-to-bash-scripting.epub)
+## Chapters
 
-## 📘 Chapters
+- [About the book](ebook/en/content/000-about-the-author.md)
+- [Introduction to Bash Scripting](ebook/en/content/001-introduction-to-bash.md)
+- [Bash Structure](ebook/en/content/002-bash-structure.md)
+- [Bash Hello World](ebook/en/content/003-bash-hello-world.md)
+- [Bash Variables](ebook/en/content/004-bash-variables.md)
+- [Bash User Input](ebook/en/content/005-bash-user-input.md)
+- [Bash Comments](ebook/en/content/006-bash-comments.md)
+- [Bash Arguments](ebook/en/content/007-bash-arguments.md)
+- [Bash Arrays](ebook/en/content/008-bash-arrays.md)
+- [Bash Conditional Expressions](ebook/en/content/009-bash-conditional-expressions.md)
+- [Bash Conditionals](ebook/en/content/010-bash-conditionals.md)
+- [Bash Loops](ebook/en/content/011-bash-loops.md)
+- [Bash Functions](ebook/en/content/012-bash-functions.md)
+- [Writing Safer Scripts](ebook/en/content/012-writing-safer-scripts.md)
+- [Debugging and Testing](ebook/en/content/013-debugging-and-testing.md)
+- [Creating Custom Bash Commands](ebook/en/content/014-creating-custom-bash-commands.md)
+- [Writing Your First Bash Script](ebook/en/content/015-writing-your-first-bash-script.md)
+- [Creating an Interactive Menu](ebook/en/content/016-creating-an-interactive-menu-in-bash.md)
+- [Running Scripts on Multiple Servers](ebook/en/content/017-executing-bash-script-on-multiple-remote-server.md)
+- [Working with JSON Using jq](ebook/en/content/018-working-with-json-in-bash-using-jq.md)
+- [Using the Cloudflare API with Bash](ebook/en/content/019-working-with-cloudflare-api-with-bash.md)
+- [Summarizing Web Server Logs](ebook/en/content/020-nginx-and-apache-log-parser.md)
+- [Sending Emails from Bash](ebook/en/content/021-how-to-send-emails-with-bash.md)
+- [A Password Generator Script](ebook/en/content/022-bash-password-generator.md)
+- [Redirection](ebook/en/content/023-bash-redirection.md)
+- [Installing WordPress on a LAMP Stack](ebook/en/content/024-automating-wordpress-lamp-with-bash.md)
+- [Common Bash Errors and Fixes](ebook/en/content/025-common-bash-errors-and-fixes.md)
+- [Wrap Up](ebook/en/content/100-bash-wrap-up.md)
 
-The first 13 chapters would be purely focused on getting some solid Bash scripting foundations then the rest of the chapters would give you some real life examples and scripts.
+## Translations
 
-* [**About the book**](ebook/en/content/000-about-the-author.md)
-* [**Introduction to Bash scripting**](ebook/en/content/001-introduction-to-bash.md)
-* [**Bash Structure**](ebook/en/content/002-bash-structure.md)
-* [**Bash Hello World**](ebook/en/content/003-bash-hello-world.md)
-* [**Bash Variables**](ebook/en/content/004-bash-variables.md)
-* [**Bash User Input**](ebook/en/content/005-bash-user-input.md)
-* [**Bash Comments**](ebook/en/content/006-bash-comments.md)
-* [**Bash Arguments**](ebook/en/content/007-bash-arguments.md)
-* [**Bash Arrays**](ebook/en/content/008-bash-arrays.md)
-* [**Bash Conditional Expressions**](ebook/en/content/009-bash-conditional-expressions.md)
-* [**Bash Conditionals**](ebook/en/content/010-bash-conditionals.md)
-* [**Bash Loops**](ebook/en/content/011-bash-loops.md)
-* [**Bash Functions**](ebook/en/content/012-bash-functions.md)
-* [**Debugging, testing and shortcuts**](ebook/en/content/013-debugging-and-testing.md)
-* [**Creating custom bash commands**](ebook/en/content/014-creating-custom-bash-commands.md)
-* [**Write your first Bash script**](ebook/en/content/015-writing-your-first-bash-script.md)
-* [**Creating an interactive menu in Bash**](ebook/en/content/016-creating-an-interactive-menu-in-bash.md)
-* [**Executing BASH scripts on Multiple Remote Servers**](ebook/en/content/017-executing-bash-script-on-multiple-remote-server.md)
-* [**Work with JSON in BASH using jq**](ebook/en/content/018-working-with-json-in-bash-using-jq.md)
-* [**Working with Cloudflare API with Bash**](ebook/en/content/019-working-with-cloudflare-api-with-bash.md)
-* [**BASH Script parser to Summarize Your NGINX and Apache Access Logs**](ebook/en/content/020-nginx-and-apache-log-parser.md)
-* [**Sending emails with Bash and SSMTP**](ebook/en/content/021-how-to-send-emails-with-bash.md)
-* [**Bash Password Generator**](ebook/en/content/022-bash-password-generator.md)
-* [**Redirection in Bash**](ebook/en/content/023-bash-redirection.md)
-* [**Wrap Up**](ebook/en/content/100-bash-wrap-up.md)
+Community translations of earlier editions of the book:
 
-## 🌟 Sponsors
+- [German](ebook/de/content)
+- [Spanish](ebook/es/content)
+- [French](ebook/fr/content)
+- [Hindi](ebook/hi/content)
+- [Portuguese (Brazil)](ebook/pt_br/content)
 
-This book is made possible thanks to these fantastic companies!
+## Sponsors
 
-### 📊 Materialize
+Thank you to the sponsors who support this book.
 
-The Streaming Database for Real-time Analytics.
+- **[DevOps Daily](https://devops-daily.com/)**: hands-on DevOps tutorials, interactive simulators, quizzes and exercises, and a weekly newsletter. A good next step after this book, with topics like Docker, Kubernetes, Terraform and CI/CD.
+- **[Materialize](https://materialize.com/)**: a live data layer that you query with PostgreSQL-style SQL. It keeps the results of your views up to date as the data changes.
+- **[DigitalOcean](https://m.do.co/c/2a9bba940f39)**: if you need a Linux server to practice your Bash scripts on, you can create one on DigitalOcean with this referral link.
+- **[DevDojo](https://devdojo.com?ref=bobbyiliev)**: tutorials, courses and a community for web developers.
 
-[Materialize](https://materialize.com/) is a reactive database that delivers incremental view updates. Materialize helps developers easily build with streaming data using standard SQL.
+## Video course
 
-### 💙 DigitalOcean
+If you prefer videos, there is a short [Introduction to Bash Scripting video crash course](https://www.youtube.com/playlist?list=PLY7SzAmnEqp78tsHh1kK0gOx_f-uwQZAT) based on the first chapters of this eBook.
 
-DigitalOcean is a cloud services platform delivering the simplicity developers love and businesses trust to run production applications at scale.
+## Build the eBook
 
-It provides highly available, secure, and scalable compute, storage, and networking solutions that help developers build great software faster.
+The eBook is built with [Ibis Next](https://github.com/Hi-Folks/ibis-next). You need PHP 8.2 or newer and Composer.
 
-Founded in 2012 with offices in New York and Cambridge, MA, DigitalOcean offers transparent and affordable pricing, an elegant user interface, and one of the largest libraries of open source resources available.
+```bash
+composer global require hi-folks/ibis-next
+cd ebook/en
+ibis-next pdf          # PDF, light theme
+ibis-next pdf dark     # PDF, dark theme
+ibis-next epub         # EPUB
+```
 
-For more information, please visit [https://www.digitalocean.com](https://www.digitalocean.com) or follow [@digitalocean](https://twitter.com/digitalocean) on Twitter.
+The files are saved in `ebook/en/export/`. To build a translation, run the same commands in its folder, for example `ebook/es`.
 
-If you are new to DigitalOcean, you can get a free $200 credit and spin up your own servers via this referral link here:
+Every merge to `main` rebuilds the files. A new release is created by running the "Build eBooks" workflow from the Actions tab.
 
-[Free $200 Credit For DigitalOcean](https://m.do.co/c/2a9bba940f39)
+## About the author
 
-### 👩‍💻 DevDojo
+My name is Bobby Iliev, and I have been working as a Linux DevOps Engineer since 2014. I am a Linux lover and a supporter of open source, and I believe in sharing knowledge.
 
-The DevDojo is a resource to learn all things web development and web design. Learn on your lunch break or wake up and enjoy a cup of coffee with us to learn something new.
+Visit my blog at [bobbyiliev.com](https://bobbyiliev.com), follow me on X [@bobbyiliev\_](https://x.com/bobbyiliev_), or [buy me a coffee](https://www.buymeacoffee.com/bobbyiliev).
 
-Join this developer community, and we can all learn together, build together, and grow together.
+## Other eBooks
 
-[Join DevDojo](https://devdojo.com?ref=bobbyiliev)
-
-For more information, please visit [https://www.devdojo.com](https://www.devdojo.com?ref=bobbyiliev) or follow [@thedevdojo](https://twitter.com/thedevdojo) on Twitter.
-
-## 🕸️ Web Page
-
-A web page showcasing the eBook:
-
-[Introduction to Bash Scripting Web Page](https://ebook.bobby.sh/)
-
-The web page was built using [Tails](https://devdojo.com/tails), a new `kick-ass` drag-and-drop TailwindCSS page builder!
-
-### DigitalOcean App Platform
-
-The [website](https://ebook.bobby.sh) is hosted on the [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform/).
-
-We utilize the ["Deploy to DigitalOcean" Button](https://www.digitalocean.com/docs/app-platform/how-to/add-deploy-do-button) to deploy to the App Platform:
-
-[![Deploy to DO](https://mp-assets1.sfo2.digitaloceanspaces.com/deploy-to-do/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/bobbyiliev/introduction-to-bash-scripting/tree/main)
-
-## 📹 Mini Video Course
-
-If you prefer watching videos rather than reading, you can find a quick crash course based on the first 12 chapters of the eBook here:
-
-**[Introduction to Bash Scripting Mini Video Crash Course](https://www.youtube.com/playlist?list=PLY7SzAmnEqp78tsHh1kK0gOx_f-uwQZAT)**
-
-## 👋 About the author
-
-My name is Bobby Iliev, and I have been working as a Linux DevOps Engineer since 2014. I am an avid Linux lover and supporter of the open-source movement philosophy. I am always doing that which I cannot do in order that I may learn how to do it, and I believe in sharing knowledge.
-
-I think it's essential always to keep professional and surround yourself with good people, work hard, and be nice to everyone. You have to perform at a consistently higher level than others. That's the mark of a true professional.
-
-For more information, please visit my blog at [https://bobbyiliev.com](https://bobbyiliev.com), follow me on Twitter [@bobbyiliev_](https://twitter.com/bobbyiliev_) and [YouTube](https://www.youtube.com/channel/UCQWmdHTeAO0UvaNqve9udRw).
-
-In case that you want to support me you can Buy Me a Coffee here:
-
-<a href="https://www.buymeacoffee.com/bobbyiliev" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
-
-## 🔥 PDF Generation Tool
-
-The project uses [Ibis](https://github.com/themsaid/ibis/) developed by [Mohamed Said](https://github.com/themsaid).
-
-Ibis is a PHP tool that helps you write eBooks in markdown.
-
-## 🎨 Book Cover
-
-The cover for this ebook was created with [Canva.com](https://www.canva.com/join/determined-cork-learn).
-
-If you ever need to create a graphic, poster, invitation, logo, presentation – or anything that looks good — give Canva a go.
-
-## 🔗 Links
-
-- [My blog](https://bobbyiliev.com)
-- [Free $100 Credit For DigitalOcean](https://m.do.co/c/2a9bba940f39)
-- [Join DevDojo](https://devdojo.com?ref=bobbyiliev)
-- [Ibis](https://github.com/themsaid/ibis/)
-- [Canva](https://www.canva.com/)
-- [Tails](https://devdojo.com/tails)
-
-## 📖 Other eBooks
-
-- [Introduction to Docker](https://github.com/bobbyiliev/introduction-to-docker-ebook)
+- [101 Linux Commands](https://github.com/bobbyiliev/101-linux-commands)
 - [Introduction to Git and GitHub](https://github.com/bobbyiliev/introduction-to-git-and-github-ebook)
 - [Introduction to SQL](https://github.com/bobbyiliev/introduction-to-sql)
+- [Introduction to Docker](https://github.com/bobbyiliev/introduction-to-docker-ebook)
 - [Laravel tips and tricks](https://github.com/bobbyiliev/laravel-tips-and-tricks-ebook)
 - [Introduction to Terraform](https://leanpub.com/introduction-to-terraform)
 - [Introduction to Linux](https://leanpub.com/introduction-to-linux)
 
-## 🤲 Contributing
+## Contributing
 
-If you are contributing 🍿 please read the [contributing file](CONTRIBUTING.md) before submitting your pull requests.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 
-## Star History
+## Star history
 
 [![Star History Chart](https://api.star-history.com/svg?repos=bobbyiliev/introduction-to-bash-scripting&type=date&legend=top-left)](https://www.star-history.com/#bobbyiliev/introduction-to-bash-scripting&type=date&legend=top-left)
+
+## License
+
+[MIT](LICENSE)
