@@ -1,307 +1,154 @@
-# Creating an interactive menu in Bash
+# Creating an Interactive Menu
 
-In this tutorial, I will show you how to create a multiple-choice menu in Bash so that your users could choose between what action should be executed!
+Some scripts are easier to use with a menu: the user picks a number, the script runs that task and shows the menu again. In this chapter, you build a menu for the server checks from the previous chapter, with a little color to make it easier to read.
 
-We would reuse some of the code from the previous chapter, so if you have not read it yet make sure to do so.
+## Reusing the checks from `status.sh`
 
-## Planning the functionality
+The menu needs the functions from `status.sh` (`show_system`, `show_memory` and the others). Instead of copying them, load them with `source`. There is one problem: `status.sh` ends with `main "$@"`, so sourcing it would run all checks at once.
 
-Let's start again by going over the main functionality of the script:
+Open `status.sh` and replace the last line, `main "$@"`, with this:
 
-* Checks the current Disk usage
-* Checks the current CPU usage
-* Checks the current RAM usage
-* Checks the check the exact Kernel version
+```bash
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi
+```
 
-In case that you don't have it on hand, here is the script itself:
+`$0` is the name of the script that is running, and `${BASH_SOURCE[0]}` is the name of the file this code is in. They are the same when you run `./status.sh`, so it still prints the full report. When another script sources `status.sh`, they are different, so only the functions are loaded.
+
+## The menu script
+
+Save this as `menu.sh`, in the same directory as `status.sh`:
 
 ```bash
 #!/bin/bash
+#
+# menu.sh: an interactive menu for the checks in status.sh.
 
-##
-# BASH menu script that checks:
-#   - Memory usage
-#   - CPU load
-#   - Number of TCP connections
-#   - Kernel version
-##
+set -euo pipefail
 
-server_name=$(hostname)
+# Load the check functions without running them.
+source "$(dirname "$0")/status.sh"
 
-function memory_check() {
-    echo ""
-	echo "Memory usage on ${server_name} is: "
-	free -h
-	echo ""
+# Use colors only when the output goes to a terminal.
+if [[ -t 1 ]]; then
+    green=$'\e[32m' red=$'\e[31m' bold=$'\e[1m' reset=$'\e[0m'
+else
+    green="" red="" bold="" reset=""
+fi
+
+paint() {
+    printf '%s%s%s' "$1" "$2" "$reset"
 }
 
-function cpu_check() {
-    echo ""
-	echo "CPU load on ${server_name} is: "
-    echo ""
-	uptime
-    echo ""
+show_menu() {
+    printf '\n%s\n' "$(paint "$bold" "Server status menu")"
+    printf '%s System information\n' "$(paint "$green" "1)")"
+    printf '%s Load average\n' "$(paint "$green" "2)")"
+    printf '%s Memory usage\n' "$(paint "$green" "3)")"
+    printf '%s Disk usage\n' "$(paint "$green" "4)")"
+    printf '%s Top processes\n' "$(paint "$green" "5)")"
+    printf '%s All checks\n' "$(paint "$green" "6)")"
+    printf '%s Exit\n' "$(paint "$green" "0)")"
 }
 
-function tcp_check() {
-    echo ""
-	echo "TCP connections on ${server_name}: "
-    echo ""
-	wc -l < /proc/net/tcp
-    echo ""
-}
+while true; do
+    show_menu
+    printf 'Choose an option: '
+    read -r choice || exit 0
 
-function kernel_check() {
-    echo ""
-	echo "Kernel version on ${server_name} is: "
-	echo ""
-	uname -r
-    echo ""
-}
-
-function all_checks() {
-	memory_check
-	cpu_check
-	tcp_check
-	kernel_check
-}
+    case "$choice" in
+        1) show_system ;;
+        2) show_load ;;
+        3) show_memory ;;
+        4) show_disk ;;
+        5) show_top_processes ;;
+        6) main ;;
+        0) echo "Bye"; exit 0 ;;
+        *) printf '%s\n' "$(paint "$red" "Invalid option: $choice")" ;;
+    esac
+done
 ```
 
-We will then build a menu that allows the user to choose which function to be executed.
+How it works:
 
-Of course, you can adjust the function or add new ones depending on your needs.
+- `source` loads the functions from `status.sh`. `$(dirname "$0")` is the directory of `menu.sh`, so the script finds `status.sh` even when you start it from another directory.
+- The color variables hold ANSI escape codes: `\e[32m` turns the text green, `\e[31m` red, `\e[1m` bold, and `\e[0m` resets it. `[[ -t 1 ]]` is true when the output goes to a terminal. When you redirect the output to a file, the variables are empty, so the file does not fill up with escape codes.
+- `paint` prints a text in a color and resets the color after it.
+- The `while true` loop shows the menu, reads the answer with `read -r`, and runs the matching function with `case`. The `*)` branch catches everything else.
+- `read -r choice || exit 0` ends the script when there is no more input, for example when the user presses `Ctrl+D`.
 
-## Adding some colors
+If you prefer, `tput` gives you the same codes by name, and works with more terminal types: `green=$(tput setaf 2)`, `bold=$(tput bold)`, `reset=$(tput sgr0)`.
 
-In order to make the menu a bit more 'readable' and easy to grasp at first glance, we will add some color functions.
-
-At the beginning of your script add the following color functions:
+## Running the menu
 
 ```bash
-##
-# Color  Variables
-##
-green='\e[32m'
-blue='\e[34m'
-red='\e[31m'
-clear='\e[0m'
-
-##
-# Color Functions
-##
-
-ColorGreen(){
-	echo -ne "${green}${1}${clear}"
-}
-ColorBlue(){
-	echo -ne "${blue}${1}${clear}"
-}
+chmod +x menu.sh
+./menu.sh
 ```
 
-You can use the color functions as follows:
+Here is a session where the user picks `3`, then types a wrong option, and then exits with `0`:
 
-```bash
-echo -ne "$(ColorBlue 'Some text here')"
-```
-
-The above would output the `Some text here` string and it would be blue!
-
-# Adding the menu
-
-Finally, to add our menu, we will create a separate function with a case switch for our menu options:
-
-```bash
-menu(){
-echo -ne "
-My First Menu
-$(ColorGreen '1)') Memory usage
-$(ColorGreen '2)') CPU load
-$(ColorGreen '3)') Number of TCP connections
-$(ColorGreen '4)') Kernel version
-$(ColorGreen '5)') Check All
-$(ColorGreen '0)') Exit
-$(ColorBlue 'Choose an option:') "
-        read a
-        case $a in
-	        1) memory_check ; menu ;;
-	        2) cpu_check ; menu ;;
-	        3) tcp_check ; menu ;;
-	        4) kernel_check ; menu ;;
-	        5) all_checks ; menu ;;
-		0) exit 0 ;;
-		*) echo -e "${red}Wrong option.${clear}"; menu ;;
-        esac
-}
-```
-
-### A quick rundown of the code
-
-First we just echo out the menu options with some color:
-
-```
-echo -ne "
-My First Menu
-$(ColorGreen '1)') Memory usage
-$(ColorGreen '2)') CPU load
-$(ColorGreen '3)') Number of TCP connections 
-$(ColorGreen '4)') Kernel version
-$(ColorGreen '5)') Check All
-$(ColorGreen '0)') Exit
-$(ColorBlue 'Choose an option:') "
-```
-
-Then we read the answer of the user and store it in a variable called `$a`:
-
-```bash
-        read a
-```
-
-Finally, we have a switch case which triggers a different function depending on the value of `$a`:
-
-```bash
-        case $a in
-	        1) memory_check ; menu ;;
-	        2) cpu_check ; menu ;;
-	        3) tcp_check ; menu ;;
-	        4) kernel_check ; menu ;;
-	        5) all_checks ; menu ;;
-		0) exit 0 ;;
-		*) echo -e "${red}Wrong option.${clear}"; menu ;;
-        esac
-```
-
-At the end we need to call the menu function to actually print out the menu:
-
-```bash
-# Call the menu function
-menu
-```
-
-## Testing the script
-
-In the end, your script will look like this:
-
-```bash
-#!/bin/bash
-
-##
-# BASH menu script that checks:
-#   - Memory usage
-#   - CPU load
-#   - Number of TCP connections 
-#   - Kernel version
-##
-
-server_name=$(hostname)
-
-function memory_check() {
-    echo ""
-	echo "Memory usage on ${server_name} is: "
-	free -h
-	echo ""
-}
-
-function cpu_check() {
-    echo ""
-	echo "CPU load on ${server_name} is: "
-    echo ""
-	uptime
-    echo ""
-}
-
-function tcp_check() {
-    echo ""
-	echo "TCP connections on ${server_name}: "
-    echo ""
-	wc -l < /proc/net/tcp
-    echo ""
-}
-
-function kernel_check() {
-    echo ""
-	echo "Kernel version on ${server_name} is: "
-	echo ""
-	uname -r
-    echo ""
-}
-
-function all_checks() {
-	memory_check
-	cpu_check
-	tcp_check
-	kernel_check
-}
-
-##
-# Color  Variables
-##
-green='\e[32m'
-blue='\e[34m'
-red='\e[31m'
-clear='\e[0m'
-
-##
-# Color Functions
-##
-
-ColorGreen(){
-	echo -ne "${green}${1}${clear}"
-}
-ColorBlue(){
-	echo -ne "${blue}${1}${clear}"
-}
-
-menu(){
-echo -ne "
-My First Menu
-$(ColorGreen '1)') Memory usage
-$(ColorGreen '2)') CPU load
-$(ColorGreen '3)') Number of TCP connections 
-$(ColorGreen '4)') Kernel version
-$(ColorGreen '5)') Check All
-$(ColorGreen '0)') Exit
-$(ColorBlue 'Choose an option:') "
-        read a
-        case $a in
-	        1) memory_check ; menu ;;
-	        2) cpu_check ; menu ;;
-	        3) tcp_check ; menu ;;
-	        4) kernel_check ; menu ;;
-	        5) all_checks ; menu ;;
-		0) exit 0 ;;
-		*) echo -e "${red}Wrong option.${clear}"; menu ;;
-        esac
-}
-
-# Call the menu function
-menu
-```
-
-To test the script, create a new filed with a `.sh` extension, for example: `menu.sh` and then run it:
-
-```bash
-bash menu.sh
-```
-
-The output that you would get will look like this:
-
-```bash
-My First Menu
-1) Memory usage
-2) CPU load
-3) Number of TCP connections
-4) Kernel version
-5) Check All
+```text
+Server status menu
+1) System information
+2) Load average
+3) Memory usage
+4) Disk usage
+5) Top processes
+6) All checks
 0) Exit
-Choose an option:
+Choose an option: 3
+
+== Memory ==
+               total        used        free      shared  buff/cache   available
+Mem:            22Gi       6.1Gi        13Gi       1.2Gi       4.6Gi        16Gi
+Swap:           23Gi          0B        23Gi
+
+Server status menu
+...
+Choose an option: 9
+Invalid option: 9
+
+Server status menu
+...
+Choose an option: 0
+Bye
 ```
 
-You will be able to choose a different option from the list and each number will call a different function from the script:
+In the terminal, the numbers are green and the title is bold.
 
-![Nice Bash interactive menu](https://imgur.com/8EgxX4m.png)
+## A shorter menu with `select`
 
-## Conclusion
+Bash also has a built-in `select` command that numbers the options and reads the answer for you. The `PS3` variable sets the prompt. Save this as `select.sh`:
 
-You now know how to create a Bash menu and implement it in your scripts so that users could select different values!
+```bash
+#!/bin/bash
 
->{notice} This content was initially posted on [DevDojo.com](https://devdojo.com/bobbyiliev/how-to-work-with-json-in-bash-using-jq)
+PS3="Choose a check: "
+
+select check in "Memory" "Disk" "Quit"; do
+    case "$check" in
+        Memory) free -h ;;
+        Disk) df -h / ;;
+        Quit) break ;;
+        *) echo "Invalid option: $REPLY" ;;
+    esac
+done
+```
+
+```text
+1) Memory
+2) Disk
+3) Quit
+Choose a check: 2
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         152G   52G  100G  35% /
+Choose a check: 7
+Invalid option: 7
+Choose a check: 3
+```
+
+`select` stores the chosen text in `check` and the number the user typed in `REPLY`. It shows the list only once; the user presses `Enter` on an empty line to see it again. `select` is good for quick menus. The `read` and `case` version gives you full control over how the menu looks.
+
+In the next chapter, you will run scripts like these on many servers at once.
