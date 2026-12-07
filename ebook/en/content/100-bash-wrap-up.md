@@ -1,6 +1,6 @@
 # Wrap Up
 
-You have reached the end of this book. You now know how to write Bash scripts with variables, user input, arguments, arrays, conditionals, loops and functions. You also learned how to make scripts safer, debug them, handle redirection, and use them for real tasks such as working with APIs, parsing logs and setting up a web server.
+You have reached the end of this book. You now know how to write Bash scripts with variables, user input, arguments, arrays, conditionals, loops and functions. In the second part, you learned how to process text and JSON, call APIs, run work in parallel, handle signals, schedule scripts, keep them portable, and test them, and you built a complete backup script.
 
 ## Next steps
 

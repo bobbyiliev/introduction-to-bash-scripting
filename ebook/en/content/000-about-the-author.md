@@ -4,7 +4,7 @@
 
 This is a free, open-source guide to Bash scripting. You will learn how to write scripts that combine Linux commands and automate the repetitive tasks in your daily work as a developer, system administrator or DevOps engineer.
 
-The first chapters build a solid base: variables, user input, arguments, arrays, conditions, loops and functions, followed by how to write safer scripts and how to debug them. The rest of the book uses that base in practical scripts: a server status report, an interactive menu, running scripts on many servers, working with JSON and APIs, parsing web server logs, sending emails, and installing WordPress.
+The first chapters build a solid base: variables, user input, arguments, arrays, conditions, loops and functions, followed by how to write safer scripts and how to debug them. Part 1 ends with your first complete script, a server status report. Part 2, Advanced Bash, covers what you need once scripts grow: parameter expansion, regular expressions, text processing, JSON and HTTP APIs, background jobs and signals, scheduling, portability and testing, and ends with a complete backup script.
 
 You do not need any experience with scripting, but you should be comfortable running commands in a terminal. Every script in the book was run on Bash 5.3 and checked with ShellCheck.
 

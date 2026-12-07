@@ -27,7 +27,7 @@ For example, say your team has five developers, and each one needs to install th
 
 The first part of the book covers the building blocks: variables, user input, comments, arguments, arrays, conditions, loops and functions. Then you learn how to write safer scripts and how to debug and test them.
 
-The second part uses those basics in practical scripts: an interactive menu, running commands on several servers, working with JSON and APIs, parsing web server logs, sending emails and more.
+The second part, Advanced Bash, takes you further: parameter expansion, regular expressions, text processing with grep, sed and awk, JSON and HTTP APIs, background jobs and signals, automating tasks with cron and systemd timers, portable scripts, and testing. It ends with a complete backup script that uses all of it.
 
 ## What you need
 
