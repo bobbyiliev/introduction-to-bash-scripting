@@ -10,4 +10,4 @@ google-chrome --headless=new --hide-scrollbars --virtual-time-budget=8000 \
 magick cover.png -quality 88 -strip -interlace JPEG ebook/en/assets/cover.jpg
 ```
 
-`social.html` is the source of `ebook/cover/social.jpg`, the preview image that sites like X and LinkedIn show for [bash.bobby.sh](https://bash.bobby.sh). Render it the same way at 1200x630 pixels.
+`social.html` is the source of `ebook/cover/social.jpg`, the preview image that sites like X and LinkedIn show for [ebook.bobby.sh](https://ebook.bobby.sh). Render it the same way at 1200x630 pixels.
