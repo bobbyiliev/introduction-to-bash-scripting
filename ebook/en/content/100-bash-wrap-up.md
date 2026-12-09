@@ -21,5 +21,6 @@ If you write a Bash script you are proud of, share it on X and tag [@bobbyiliev_
 * [Introduction to Git and GitHub](https://github.com/bobbyiliev/introduction-to-git-and-github-ebook)
 * [Introduction to SQL](https://github.com/bobbyiliev/introduction-to-sql)
 * [Introduction to Docker](https://github.com/bobbyiliev/introduction-to-docker-ebook)
+* [Introduction to Kubernetes](https://github.com/bobbyiliev/introduction-to-kubernetes-ebook)
 
 Thank you for reading, and good luck with your scripts.
