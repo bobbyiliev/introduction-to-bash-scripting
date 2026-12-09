@@ -117,7 +117,7 @@ Visit my blog at [bobbyiliev.com](https://bobbyiliev.com), follow me on X [@bobb
 - [Introduction to SQL](https://github.com/bobbyiliev/introduction-to-sql)
 - [Introduction to Docker](https://github.com/bobbyiliev/introduction-to-docker-ebook)
 - [Introduction to Kubernetes](https://github.com/bobbyiliev/introduction-to-kubernetes-ebook)
-- [Laravel tips and tricks](https://github.com/bobbyiliev/laravel-tips-and-tricks-ebook)
+- [Introduction to Laravel Go](https://github.com/bobbyiliev/introduction-to-laravel-go-ebook)
 - [Introduction to Terraform](https://leanpub.com/introduction-to-terraform)
 - [Introduction to Linux](https://leanpub.com/introduction-to-linux)
 
