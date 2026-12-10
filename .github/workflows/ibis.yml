@@ -29,19 +29,20 @@ jobs:
           fetch-depth: 0
 
       - name: Build eBooks with Ibis Next
-        uses: bobbyiliev/ibis-build-action@v2.0.0
+        uses: bobbyiliev/ibis-build-action@v2.1.1
         with:
           ibis_path: "./ebook/en"
           php_version: "8.2"
           formats: "pdf,pdf-dark,epub,sample,sample-dark"
           skip_push: "true"
+          paperback_path: "./ebook/paperback"
 
       - name: Commit the eBook files
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git config --local user.email "bobby@bobbyiliev.com"
           git config --local user.name "Bobby Iliev"
-          git add ebook/en/export/
+          git add ebook/en/export/ ebook/paperback/export/
           git commit -m "📚 Updated eBook files" || exit 0
           git pull --rebase --strategy-option=theirs origin main
           git push
@@ -59,7 +60,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ebooks-${{ github.sha }}
-          path: ebook/en/export/
+          path: |
+            ebook/en/export/
+            ebook/paperback/export/
           retention-days: 30
 
   release:
@@ -84,9 +87,12 @@ jobs:
             - `introduction-to-bash-scripting-dark.pdf`: PDF, dark theme
             - `introduction-to-bash-scripting.epub`: EPUB for e-readers
             - `sample-introduction-to-bash-scripting-light.pdf` and `sample-introduction-to-bash-scripting-dark.pdf`: a few sample pages
+            - `introduction-to-bash-scripting-paperback-interior.pdf` and `introduction-to-bash-scripting-paperback-cover.pdf`: the 6 x 9 in paperback for Amazon KDP, the inside pages and the full cover
           files: |
             ebook/en/export/introduction-to-bash-scripting-light.pdf
             ebook/en/export/introduction-to-bash-scripting-dark.pdf
             ebook/en/export/introduction-to-bash-scripting.epub
             ebook/en/export/sample-introduction-to-bash-scripting-light.pdf
             ebook/en/export/sample-introduction-to-bash-scripting-dark.pdf
+            ebook/paperback/export/introduction-to-bash-scripting-paperback-interior.pdf
+            ebook/paperback/export/introduction-to-bash-scripting-paperback-cover.pdf

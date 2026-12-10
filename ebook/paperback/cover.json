@@ -1,0 +1,32 @@
+{
+  "front": "../cover/cover.html",
+  "accent": "#5fd068",
+  "front_replace": {
+    "OPEN-SOURCE EBOOK": "OPEN-SOURCE BOOK"
+  },
+  "spine": [
+    "Introduction to",
+    "Bash Scripting"
+  ],
+  "author": "Bobby Iliev",
+  "website": "bobbyiliev.com",
+  "headline": [
+    "Write scripts that",
+    "do the work."
+  ],
+  "blurb": [
+    "This book teaches you to write Bash scripts that automate the repetitive tasks in your daily work. Part 1 builds the basics and ends with a server status report. Part 2 covers what you need once scripts grow, and ends with a complete backup script.",
+    "You do not need any scripting experience. Every script in the book was run on Bash 5.3 and checked with ShellCheck."
+  ],
+  "learn": [
+    "Variables, input and arguments",
+    "Conditions, loops and functions",
+    "Safer scripts and debugging",
+    "Parameter expansion",
+    "grep, sed and awk",
+    "JSON and HTTP APIs",
+    "Jobs, signals and scheduling",
+    "Testing scripts in CI"
+  ],
+  "author_bio": "Bobby Iliev has worked as a Linux DevOps Engineer since 2014. A Linux lover and a supporter of open source, he shares what he learns at bobbyiliev.com."
+}
